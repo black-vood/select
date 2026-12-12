@@ -1,0 +1,1296 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Отчёт — Select Travel</title>
+<style>
+:root {
+  --bg: #0e0f13; --surface: #16181e; --card: #1c1f28; --border: #2a2d37;
+  --text: #e4e5e9; --muted: #8b8fa3; --accent: #6c8cff; --accent-dim: #3a5ab8;
+  --green: #34d399; --red: #f87171; --yellow: #fbbf24; --orange: #fb923c; --purple: #a78bfa;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+#login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+.login-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 48px 40px; width: 380px; text-align: center; box-shadow: 0 32px 64px rgba(0,0,0,.4); }
+.login-box h1 { font-size: 22px; margin-bottom: 8px; font-weight: 700; }
+.login-box p { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+.login-box input { width: 100%; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; margin-bottom: 12px; outline: none; }
+.login-box input:focus { border-color: var(--accent); }
+.login-box button { width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; }
+.login-box button:hover { background: var(--accent-dim); }
+.login-error { color: var(--red); font-size: 13px; margin-top: 12px; min-height: 20px; }
+#dashboard { display: none; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 16px 32px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 100; }
+header h1 { font-size: 18px; font-weight: 700; }
+header .subtitle { font-size: 12px; color: var(--muted); }
+.logout-btn, .data-btn { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.data-btn { border-color: var(--accent); color: var(--accent); }
+.data-btn:hover { background: var(--accent); color: #fff; }
+.tabs { display: flex; gap: 4px; padding: 16px 32px 0; overflow-x: auto; }
+.tab { padding: 10px 20px; border-radius: 10px 10px 0 0; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); border: 1px solid transparent; border-bottom: none; background: transparent; white-space: nowrap; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--accent); background: var(--surface); border-color: var(--border); }
+.tab-content { display: none; padding: 16px 24px 32px; }
+.tab-content.active { display: block; }
+.summary-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 16px; }
+.summary-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; text-align: center; }
+.summary-card .label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .3px; margin-bottom: 4px; }
+.summary-card .value { font-size: 22px; font-weight: 700; }
+.summary-card .dir-row { display: flex; gap: 3px; justify-content: center; margin-top: 6px; flex-wrap: wrap; }
+.summary-card .dir-row .dir-chip { font-size: 9px; padding: 2px 6px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+.highlight-yellow { color: var(--yellow); }
+.highlight-green { color: #4ade80; }
+.negative { color: var(--red); }
+.positive { color: var(--green); }
+.filter-bar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; padding: 8px 12px; background: var(--card); border-radius: 10px; border: 1px solid var(--border); }
+.filter-bar select { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 12px; outline: none; }
+.filter-bar select:focus { border-color: var(--accent); }
+.filter-bar .btn-find { padding: 5px 18px; border-radius: 8px; border: none; background: var(--accent); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+.filter-bar .btn-find:hover { background: var(--accent-dim); }
+.filter-bar .ptype-btns { display: flex; gap: 3px; }
+.filter-bar .ptype-btn { padding: 4px 12px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
+.filter-bar .ptype-btn:hover { color: var(--text); }
+.filter-bar .ptype-btn.active { color: var(--accent); background: rgba(108,140,255,.12); border-color: var(--accent); }
+.filter-bar select.cal-select { padding: 4px 8px; border-radius: 8px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); font-size: 12px; cursor: pointer; }
+.filter-bar select.cal-select.empty { border-color: var(--border); color: var(--muted); background: var(--card); }
+.mini-cal-overlay { position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:300;display:flex;align-items:center;justify-content:center; }
+.mini-cal { background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;width:280px;box-shadow:0 16px 48px rgba(0,0,0,.6); }
+.mini-cal-title { font-size:13px;font-weight:600;margin-bottom:12px;text-align:center;color:var(--muted); }
+.mini-cal-steps { display:flex;gap:6px;margin-bottom:14px; }
+.mini-cal-steps select { flex:1;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12px;outline:none; }
+.mini-cal-steps select:focus { border-color:var(--accent); }
+.mini-cal-grid { display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center; }
+.mini-cal-grid .day-name { font-size:10px;color:var(--muted);padding:4px 0; }
+.mini-cal-grid .day { font-size:12px;padding:6px 2px;border-radius:6px;cursor:pointer; }
+.mini-cal-grid .day:hover { background:rgba(108,140,255,.2);color:var(--accent); }
+.mini-cal-grid .day.selected { background:var(--accent);color:#fff;font-weight:700; }
+.mini-cal-grid .day.disabled { color:var(--muted);opacity:.25;pointer-events:none; }
+.mini-cal-back { display:block;margin:10px auto 0;background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:4px 14px;font-size:11px;cursor:pointer; }
+.mini-cal-back:hover { color:var(--accent);border-color:var(--accent); }
+.table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); background: var(--card); margin-bottom: 24px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { background: var(--surface); padding: 10px 14px; text-align: left; font-weight: 600; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th.num { text-align: center; }
+td { padding: 8px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td.num { text-align: center; font-variant-numeric: tabular-nums; }
+.section-title { font-size: 16px; font-weight: 600; margin: 32px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.directions-breakdown { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.dir-chip { font-size: 11px; padding: 3px 10px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+.dir-chip.b2c { color: var(--green); border-color: rgba(52,211,153,.3); }
+.dir-chip.b2b { color: var(--orange); border-color: rgba(251,146,60,.3); }
+.dir-chip.partners { color: var(--purple); border-color: rgba(167,139,250,.3); }
+.dir-chip.none { color: var(--muted); }
+.dir-chip.brak { color: var(--red); border-color: rgba(248,113,113,.3); }
+.week-label { font-size: 13px; font-weight: 600; margin: 14px 0 6px; color: var(--accent); }
+.compare-section { margin-top: 24px; }
+.compare-header { font-size: 14px; font-weight: 600; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.compare-acc { background: var(--card); border: 1px solid var(--accent-dim); border-radius: 10px; padding: 14px; margin-bottom: 16px; }
+.compare-acc h3 { font-size: 12px; font-weight: 600; margin-bottom: 8px; color: var(--green); }
+.note { color: var(--muted); font-size: 12px; margin-top: 16px; line-height: 1.6; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 200; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 32px; width: 700px; max-width: 90vw; max-height: 80vh; display: flex; flex-direction: column; }
+.modal h2 { font-size: 18px; margin-bottom: 16px; }
+.modal textarea { flex: 1; min-height: 200px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: 12px; font-family: monospace; padding: 16px; resize: none; outline: none; }
+.modal-actions { display: flex; gap: 12px; margin-top: 16px; justify-content: flex-end; }
+.modal-actions button { padding: 10px 24px; border-radius: 10px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-secondary { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+.upload-modal .file-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 32px; text-align: center; margin: 16px 0; cursor: pointer; transition: border-color .2s; }
+.upload-modal .file-zone:hover { border-color: var(--accent); }
+.upload-modal .file-zone input[type="file"] { display: none; }
+.upload-modal .file-zone label { cursor: pointer; color: var(--accent); font-size: 15px; }
+.upload-status { margin-top: 12px; font-size: 13px; color: var(--muted); min-height: 60px; }
+.upload-status .ok { color: var(--green); }
+.upload-status .err { color: var(--red); }
+</style>
+</head>
+<body>
+<div id="login-screen">
+  <div class="login-box">
+    <h1>📊 Отчёт Select Travel</h1>
+    <p>Воронка продаж</p>
+    <input type="text" id="username" placeholder="Логин">
+    <input type="password" id="password" placeholder="Пароль">
+    <button onclick="doLogin()">Войти</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+<div id="dashboard">
+  <header>
+    <div><h1>📊 Select Travel</h1><div class="subtitle" id="header-date"></div></div>
+    <div style="display:flex;gap:8px;">
+      <button class="data-btn" onclick="openUploadModal()">📁 CSV</button>
+      <button class="data-btn" onclick="openModal()">✏️ Данные</button>
+      <button class="logout-btn" onclick="doLogout()">Выйти</button>
+    </div>
+  </header>
+  <div class="tabs" id="tabs-bar"></div>
+  <div id="tabs-panes"></div>
+</div>
+<div class="modal-overlay" id="data-modal">
+  <div class="modal">
+    <h2>Обновить данные</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:12px;">Вставьте новый JSON:</p>
+    <textarea id="json-input"></textarea>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Отмена</button>
+      <button class="btn-primary" onclick="applyData()">Применить</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay upload-modal" id="upload-modal">
+  <div class="modal">
+    <h2>📁 Загрузить CSV из Битрикс24</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:4px;">Экспорт сделок: все столбцы, разделитель «;»</p>
+    <div class="file-zone" onclick="document.getElementById('csv-file-input').click()">
+      <input type="file" id="csv-file-input" accept=".csv">
+      <label for="csv-file-input">📎 Нажмите или перетащите файл сюда</label>
+    </div>
+    <div class="upload-status" id="upload-status"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeUploadModal()">Закрыть</button>
+      <button class="btn-primary" id="apply-csv-btn" style="display:none" onclick="applyUploadedData()">Применить данные</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payments upload modal -->
+<div class="modal-overlay" id="payments-modal" style="display:none;">
+  <div class="modal" style="max-width:500px;">
+    <h2>🔄 Обновить данные платежей</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:16px;">📎 Экспортируйте Google Sheets → Файл → Экспортировать → CSV → Перетащите файл сюда</p>
+    <div class="file-zone" onclick="document.getElementById('payments-csv-input').click()">
+      <input type="file" id="payments-csv-input" accept=".csv">
+      <label for="payments-csv-input">📎 Перетащите CSV или нажмите для выбора</label>
+    </div>
+    <div class="upload-status" id="payments-upload-status"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="document.getElementById('payments-modal').classList.remove('open')">Закрыть</button>
+      <button class="btn-primary" id="payments-apply-btn" style="display:none;">Применить</button>
+    </div>
+  </div>
+</div>
+<script>
+const CREDENTIALS = { user: 'select', pass: '2026' };
+const DATA = {"leads":{"deals":[{"d":"06.08.2026 14:58:22","dk":"2026-08-06","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"06.08.2026 11:06:38","dk":"2026-08-06","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"06.08.2026 11:04:17","dk":"2026-08-06","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"06.08.2026 11:03:57","dk":"2026-08-06","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"10.08.2026 14:30:50","dk":"2026-08-10","s":"Не удалось связаться","src":"(без источника)","dir":"(без направления)","isBrak":true},{"d":"10.08.2026 11:33:31","dk":"2026-08-10","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"11.08.2026 13:10:03","dk":"2026-08-11","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"12.08.2026 10:06:02","dk":"2026-08-12","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"13.08.2026 10:58:05","dk":"2026-08-13","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"13.08.2026 10:57:37","dk":"2026-08-13","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"13.08.2026 05:44:34","dk":"2026-08-13","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"14.08.2026 17:51:19","dk":"2026-08-14","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"21.08.2026 14:58:54","dk":"2026-08-21","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"27.08.2026 10:17:58","dk":"2026-08-27","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"27.08.2026 10:17:42","dk":"2026-08-27","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"27.08.2026 08:46:42","dk":"2026-08-27","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"28.08.2026 08:12:55","dk":"2026-08-28","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"02.09.2026 11:14:45","dk":"2026-09-02","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"02.09.2026 11:03:38","dk":"2026-09-02","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"02.09.2026 11:02:51","dk":"2026-09-02","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"02.09.2026 11:02:06","dk":"2026-09-02","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"03.09.2026 02:13:16","dk":"2026-09-03","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"08.09.2026 12:19:43","dk":"2026-09-08","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"08.09.2026 12:17:53","dk":"2026-09-08","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"10.09.2026 16:20:48","dk":"2026-09-10","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"14.09.2026 19:35:14","dk":"2026-09-14","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"14.09.2026 19:34:41","dk":"2026-09-14","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"20.09.2026 14:41:40","dk":"2026-09-20","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"21.09.2026 13:24:18","dk":"2026-09-21","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"23.09.2026 14:08:50","dk":"2026-09-23","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"24.09.2026 13:49:39","dk":"2026-09-24","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"25.09.2026 14:27:06","dk":"2026-09-25","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"29.09.2026 22:02:12","dk":"2026-09-29","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"06.10.2026 16:51:09","dk":"2026-10-06","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"06.10.2026 16:51:01","dk":"2026-10-06","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"06.10.2026 16:51:01","dk":"2026-10-06","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"06.10.2026 15:41:31","dk":"2026-10-06","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"06.10.2026 15:13:51","dk":"2026-10-06","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"07.10.2026 18:19:01","dk":"2026-10-07","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"07.10.2026 11:12:52","dk":"2026-10-07","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"08.10.2026 15:11:24","dk":"2026-10-08","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"08.10.2026 11:13:04","dk":"2026-10-08","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"08.10.2026 10:37:26","dk":"2026-10-08","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"09.10.2026 16:10:43","dk":"2026-10-09","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"09.10.2026 12:22:30","dk":"2026-10-09","s":"Не удалось связаться","src":"(без источника)","dir":"(без направления)","isBrak":true},{"d":"09.10.2026 12:06:13","dk":"2026-10-09","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"(без направления)","isBrak":true},{"d":"12.10.2026 17:53:15","dk":"2026-10-12","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"(без направления)","isBrak":true},{"d":"12.10.2026 17:51:47","dk":"2026-10-12","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"12.10.2026 10:50:06","dk":"2026-10-12","s":"Дорого","src":"Telegram selecttravel_bot","dir":"B2B","isBrak":true},{"d":"12.10.2026 10:46:30","dk":"2026-10-12","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"13.10.2026 23:56:56","dk":"2026-10-13","s":"Не удалось связаться","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"13.10.2026 12:22:46","dk":"2026-10-13","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"(без направления)","isBrak":true},{"d":"14.10.2026 16:38:34","dk":"2026-10-14","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"14.10.2026 16:37:55","dk":"2026-10-14","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"14.10.2026 16:35:56","dk":"2026-10-14","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"14.10.2026 15:26:24","dk":"2026-10-14","s":"Не удалось связаться","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"14.10.2026 14:54:37","dk":"2026-10-14","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"14.10.2026 14:53:18","dk":"2026-10-14","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"15.10.2026 19:04:52","dk":"2026-10-15","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"15.10.2026 16:31:48","dk":"2026-10-15","s":"Не удалось связаться","src":"CRM-форма","dir":"B2B","isBrak":true},{"d":"15.10.2026 13:21:42","dk":"2026-10-15","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"15.10.2026 13:02:53","dk":"2026-10-15","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"15.10.2026 12:11:32","dk":"2026-10-15","s":"Не удалось связаться","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"15.10.2026 07:26:50","dk":"2026-10-15","s":"Не удалось связаться","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"16.10.2026 17:55:05","dk":"2026-10-16","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"16.10.2026 13:17:20","dk":"2026-10-16","s":"Не удалось связаться","src":"(без источника)","dir":"(без направления)","isBrak":true},{"d":"16.10.2026 09:07:42","dk":"2026-10-16","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"B2C","isBrak":true},{"d":"16.10.2026 08:30:32","dk":"2026-10-16","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"17.10.2026 09:27:46","dk":"2026-10-17","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"18.10.2026 23:59:34","dk":"2026-10-18","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"21.10.2026 13:56:38","dk":"2026-10-21","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"21.10.2026 08:20:24","dk":"2026-10-21","s":"Отложенный спрос","src":"CRM-форма","dir":"(без направления)","isBrak":false},{"d":"22.10.2026 12:18:24","dk":"2026-10-22","s":"Перестал отвечать","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"23.10.2026 04:44:29","dk":"2026-10-23","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"(без направления)","isBrak":true},{"d":"26.10.2026 16:30:09","dk":"2026-10-26","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"26.10.2026 16:24:55","dk":"2026-10-26","s":"Не удалось связаться","src":"Другое","dir":"(без направления)","isBrak":true},{"d":"27.10.2026 14:34:09","dk":"2026-10-27","s":"Отложенный спрос","src":"Электронная почта","dir":"B2B","isBrak":false},{"d":"29.10.2026 16:27:01","dk":"2026-10-29","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"29.10.2026 13:19:04","dk":"2026-10-29","s":"Дорого","src":"Maxbot SelectTravel_MAX_bot","dir":"B2B","isBrak":true},{"d":"29.10.2026 08:45:35","dk":"2026-10-29","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"(без направления)","isBrak":true},{"d":"30.10.2026 18:42:36","dk":"2026-10-30","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"31.10.2026 16:27:17","dk":"2026-10-31","s":"Другое (причина в комментариях)","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"31.10.2026 15:13:19","dk":"2026-10-31","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"(без направления)","isBrak":true},{"d":"31.10.2026 11:46:19","dk":"2026-10-31","s":"Отложенный спрос","src":"CRM-форма","dir":"(без направления)","isBrak":false},{"d":"31.10.2026 11:16:03","dk":"2026-10-31","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"(без направления)","isBrak":true},{"d":"31.10.2026 00:31:05","dk":"2026-10-31","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"01.11.2026 21:42:43","dk":"2026-11-01","s":"Отложенный спрос","src":"CRM-форма","dir":"B2C","isBrak":false},{"d":"01.11.2026 10:18:13","dk":"2026-11-01","s":"Не заинтересован","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"02.11.2026 11:57:23","dk":"2026-11-02","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"02.11.2026 10:51:10","dk":"2026-11-02","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"(без направления)","isBrak":true},{"d":"03.11.2026 23:51:00","dk":"2026-11-03","s":"Не удалось связаться","src":"Maxbot SelectTravel_MAX_bot","dir":"(без направления)","isBrak":true},{"d":"03.11.2026 17:38:59","dk":"2026-11-03","s":"Дорого","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"03.11.2026 14:26:41","dk":"2026-11-03","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"04.11.2026 14:53:34","dk":"2026-11-04","s":"Отложенный спрос","src":"CRM-форма","dir":"B2C","isBrak":false},{"d":"05.11.2026 15:18:45","dk":"2026-11-05","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"05.11.2026 10:23:15","dk":"2026-11-05","s":"Не удалось связаться","src":"CRM-форма","dir":"B2B","isBrak":true},{"d":"07.11.2026 11:21:28","dk":"2026-11-07","s":"Не заинтересован","src":"Telegram selecttravel_bot","dir":"(без направления)","isBrak":true},{"d":"09.11.2026 12:27:30","dk":"2026-11-09","s":"Отложенный спрос","src":"Электронная почта","dir":"Партнёры","isBrak":false},{"d":"09.11.2026 11:33:47","dk":"2026-11-09","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"09.11.2026 11:27:47","dk":"2026-11-09","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"10.11.2026 10:40:48","dk":"2026-11-10","s":"Не заинтересован","src":"CRM-форма","dir":"B2B","isBrak":true},{"d":"12.11.2026 18:27:40","dk":"2026-11-12","s":"Не удалось связаться","src":"(без источника)","dir":"(без направления)","isBrak":true},{"d":"12.11.2026 15:11:18","dk":"2026-11-12","s":"Не удалось связаться","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"13.11.2026 19:33:08","dk":"2026-11-13","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"13.11.2026 10:41:41","dk":"2026-11-13","s":"Не удалось связаться","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"14.11.2026 15:45:25","dk":"2026-11-14","s":"Дорого","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"16.11.2026 18:36:42","dk":"2026-11-16","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"16.11.2026 18:36:42","dk":"2026-11-16","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"16.11.2026 18:32:39","dk":"2026-11-16","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"16.11.2026 18:32:36","dk":"2026-11-16","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"16.11.2026 18:32:35","dk":"2026-11-16","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"16.11.2026 16:59:29","dk":"2026-11-16","s":"Другое (причина в комментариях)","src":"Tgapi 79160379127","dir":"(без направления)","isBrak":true},{"d":"16.11.2026 13:41:50","dk":"2026-11-16","s":"Отложенный спрос","src":"(без источника)","dir":"(без направления)","isBrak":false},{"d":"16.11.2026 12:45:39","dk":"2026-11-16","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"16.11.2026 09:38:30","dk":"2026-11-16","s":"Другое (причина в комментариях)","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"17.11.2026 13:00:59","dk":"2026-11-17","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"17.11.2026 11:14:42","dk":"2026-11-17","s":"Дубль","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"17.11.2026 11:10:39","dk":"2026-11-17","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"18.11.2026 17:52:13","dk":"2026-11-18","s":"Тест","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"18.11.2026 17:28:46","dk":"2026-11-18","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"18.11.2026 14:42:56","dk":"2026-11-18","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"18.11.2026 12:56:07","dk":"2026-11-18","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"18.11.2026 12:32:16","dk":"2026-11-18","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"18.11.2026 12:15:23","dk":"2026-11-18","s":"Отложенный спрос","src":"(без источника)","dir":"(без направления)","isBrak":false},{"d":"18.11.2026 12:14:49","dk":"2026-11-18","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"18.11.2026 11:41:23","dk":"2026-11-18","s":"Отложенный спрос","src":"CRM-форма","dir":"(без направления)","isBrak":false},{"d":"18.11.2026 11:27:26","dk":"2026-11-18","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"19.11.2026 17:46:57","dk":"2026-11-19","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"19.11.2026 15:23:57","dk":"2026-11-19","s":"Тест","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"19.11.2026 14:31:25","dk":"2026-11-19","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"19.11.2026 12:32:16","dk":"2026-11-19","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"19.11.2026 12:08:15","dk":"2026-11-19","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"19.11.2026 11:55:47","dk":"2026-11-19","s":"Тест","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"19.11.2026 11:34:57","dk":"2026-11-19","s":"Другое (причина в комментариях)","src":"Tgapi 79160379127","dir":"(без направления)","isBrak":true},{"d":"19.11.2026 10:31:49","dk":"2026-11-19","s":"Тест","src":"Tgapi 79160379127","dir":"(без направления)","isBrak":true},{"d":"19.11.2026 10:31:11","dk":"2026-11-19","s":"Другое (причина в комментариях)","src":"Tgapi 79160379127","dir":"(без направления)","isBrak":true},{"d":"20.11.2026 10:13:03","dk":"2026-11-20","s":"Другое (причина в комментариях)","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"21.11.2026 17:44:22","dk":"2026-11-21","s":"Другое (причина в комментариях)","src":"CRM-форма","dir":"B2B","isBrak":true},{"d":"22.11.2026 22:49:25","dk":"2026-11-22","s":"Отложенный спрос","src":"CRM-форма","dir":"(без направления)","isBrak":false},{"d":"22.11.2026 18:57:59","dk":"2026-11-22","s":"Квалифицирован","src":"CRM-форма","dir":"(без направления)","isBrak":false},{"d":"23.11.2026 16:09:10","dk":"2026-11-23","s":"Тест","src":"CRM-форма","dir":"B2B","isBrak":true},{"d":"23.11.2026 15:32:07","dk":"2026-11-23","s":"Дорого","src":"(без источника)","dir":"B2B","isBrak":true},{"d":"23.11.2026 15:31:15","dk":"2026-11-23","s":"Тест","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"23.11.2026 12:07:39","dk":"2026-11-23","s":"Тест","src":"Tgapi 79160379127","dir":"(без направления)","isBrak":true},{"d":"24.11.2026 19:19:47","dk":"2026-11-24","s":"Внесена предоплата","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"24.11.2026 17:20:48","dk":"2026-11-24","s":"Отложенный спрос","src":"(без источника)","dir":"B2C","isBrak":false},{"d":"24.11.2026 14:24:19","dk":"2026-11-24","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"24.11.2026 14:00:48","dk":"2026-11-24","s":"Тест","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"24.11.2026 13:59:40","dk":"2026-11-24","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"24.11.2026 10:42:40","dk":"2026-11-24","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"24.11.2026 03:21:04","dk":"2026-11-24","s":"Дорого","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"24.11.2026 00:38:48","dk":"2026-11-24","s":"Не удалось связаться","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"25.11.2026 17:04:47","dk":"2026-11-25","s":"Тест","src":"(без источника)","dir":"(без направления)","isBrak":true},{"d":"25.11.2026 14:29:41","dk":"2026-11-25","s":"Отложенный спрос","src":"CRM-форма","dir":"B2C","isBrak":false},{"d":"25.11.2026 10:55:23","dk":"2026-11-25","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"26.11.2026 23:05:05","dk":"2026-11-26","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"26.11.2026 17:32:32","dk":"2026-11-26","s":"Тест","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"26.11.2026 17:18:51","dk":"2026-11-26","s":"Тест","src":"(без источника)","dir":"(без направления)","isBrak":true},{"d":"26.11.2026 17:12:50","dk":"2026-11-26","s":"Тест","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"26.11.2026 14:56:19","dk":"2026-11-26","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"26.11.2026 12:56:59","dk":"2026-11-26","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"26.11.2026 10:54:32","dk":"2026-11-26","s":"Квалифицирован","src":"(без источника)","dir":"B2C","isBrak":false},{"d":"26.11.2026 01:50:02","dk":"2026-11-26","s":"Фейк","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"27.11.2026 16:57:01","dk":"2026-11-27","s":"Дубль","src":"(без источника)","dir":"B2C","isBrak":true},{"d":"27.11.2026 13:39:29","dk":"2026-11-27","s":"Отложенный спрос","src":"(без источника)","dir":"B2C","isBrak":false},{"d":"27.11.2026 08:09:23","dk":"2026-11-27","s":"Другое (причина в комментариях)","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"28.11.2026 18:31:41","dk":"2026-11-28","s":"Фейк","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"30.11.2026 14:50:08","dk":"2026-11-30","s":"Фейк","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"30.11.2026 14:45:09","dk":"2026-11-30","s":"Внесена предоплата","src":"(без источника)","dir":"Партнёры","isBrak":false},{"d":"30.11.2026 10:47:30","dk":"2026-11-30","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"30.11.2026 10:16:23","dk":"2026-11-30","s":"Отложенный спрос","src":"CRM-форма","dir":"B2C","isBrak":false},{"d":"30.11.2026 02:44:11","dk":"2026-11-30","s":"Квалифицирован","src":"CRM-форма","dir":"B2C","isBrak":false},{"d":"01.12.2026 19:46:27","dk":"2026-12-01","s":"Фейк","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"01.12.2026 13:29:13","dk":"2026-12-01","s":"Внесена предоплата","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"02.12.2026 16:06:23","dk":"2026-12-02","s":"Отложенный спрос","src":"(без источника)","dir":"B2B","isBrak":false},{"d":"02.12.2026 15:08:32","dk":"2026-12-02","s":"Другое (причина в комментариях)","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"03.12.2026 15:28:36","dk":"2026-12-03","s":"Другое (причина в комментариях)","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"04.12.2026 20:46:15","dk":"2026-12-04","s":"Фейк","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"04.12.2026 18:16:09","dk":"2026-12-04","s":"Квалифицирован","src":"Онлайн-чат - Онлайн чат","dir":"B2B","isBrak":false},{"d":"04.12.2026 13:59:33","dk":"2026-12-04","s":"Оплачено полностью","src":"(без источника)","dir":"B2C","isBrak":false},{"d":"06.12.2026 21:07:04","dk":"2026-12-06","s":"Не удалось связаться","src":"CRM-форма","dir":"B2C","isBrak":true},{"d":"06.12.2026 11:24:01","dk":"2026-12-06","s":"Квалифицирован","src":"Онлайн-чат - Онлайн чат","dir":"B2C","isBrak":false},{"d":"06.12.2026 07:28:55","dk":"2026-12-06","s":"Квалифицирован","src":"Онлайн-чат - Онлайн чат","dir":"B2C","isBrak":false},{"d":"07.12.2026 22:00:09","dk":"2026-12-07","s":"Отложенный спрос","src":"CRM-форма","dir":"B2C","isBrak":false},{"d":"07.12.2026 20:23:52","dk":"2026-12-07","s":"Фейк","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"07.12.2026 19:49:55","dk":"2026-12-07","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"07.12.2026 10:51:53","dk":"2026-12-07","s":"Дорого","src":"(без источника)","dir":"B2B","isBrak":true},{"d":"08.12.2026 16:17:46","dk":"2026-12-08","s":"Отложенный спрос","src":"CRM-форма","dir":"B2B","isBrak":false},{"d":"08.12.2026 14:53:51","dk":"2026-12-08","s":"Фейк","src":"CRM-форма","dir":"(без направления)","isBrak":true},{"d":"08.12.2026 00:13:53","dk":"2026-12-08","s":"Фейк","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"09.12.2026 21:38:19","dk":"2026-12-09","s":"В работе","src":"CRM-форма","dir":"B2C","isBrak":false},{"d":"09.12.2026 21:32:19","dk":"2026-12-09","s":"Не удалось связаться","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"09.12.2026 16:20:46","dk":"2026-12-09","s":"Фейк","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"09.12.2026 12:06:39","dk":"2026-12-09","s":"Другое (причина в комментариях)","src":"Онлайн-чат - Онлайн чат","dir":"B2C","isBrak":true},{"d":"09.12.2026 11:59:58","dk":"2026-12-09","s":"Фейк","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"09.12.2026 00:29:58","dk":"2026-12-09","s":"Фейк","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":true},{"d":"10.12.2026 20:16:19","dk":"2026-12-10","s":"Не обработано","src":"Онлайн-чат - Онлайн чат","dir":"(без направления)","isBrak":false},{"d":"10.12.2026 11:29:33","dk":"2026-12-10","s":"Фейк","src":"Онлайн-чат - Онлайн чат","dir":"B2C","isBrak":true}],"weekly":[{"label":"Неделя 32 (с 3 - 9 Август 2026)","cumul":{"B2C":0,"B2B":0,"Партнёры":0,"(без направления)":8,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":8}},{"label":"Неделя 33 (с 10 - 16 Август 2026)","cumul":{"B2C":0,"B2B":0,"Партнёры":0,"(без направления)":12,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":12}},{"label":"Неделя 34 (с 17 - 23 Август 2026)","cumul":{"B2C":0,"B2B":0,"Партнёры":0,"(без направления)":13,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":13}},{"label":"Неделя 35 (с 24 - 30 Август 2026)","cumul":{"B2C":0,"B2B":0,"Партнёры":0,"(без направления)":21,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":21}},{"label":"Неделя 36 (с 31 - 6 Сентябрь 2026)","cumul":{"B2C":0,"B2B":0,"Партнёры":0,"(без направления)":24,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":24}},{"label":"Неделя 37 (с 7 - 13 Сентябрь 2026)","cumul":{"B2C":0,"B2B":0,"Партнёры":0,"(без направления)":27,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":27}},{"label":"Неделя 38 (с 14 - 20 Сентябрь 2026)","cumul":{"B2C":0,"B2B":0,"Партнёры":0,"(без направления)":30,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":30}},{"label":"Неделя 39 (с 21 - 27 Сентябрь 2026)","cumul":{"B2C":0,"B2B":0,"Партнёры":0,"(без направления)":33,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":33}},{"label":"Неделя 40 (с 28 - 4 Октябрь 2026)","cumul":{"B2C":0,"B2B":0,"Партнёры":0,"(без направления)":40,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":40}},{"label":"Неделя 41 (с 5 - 11 Октябрь 2026)","cumul":{"B2C":1,"B2B":1,"Партнёры":0,"(без направления)":56,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":58}},{"label":"Неделя 42 (с 12 - 18 Октябрь 2026)","cumul":{"B2C":4,"B2B":4,"Партнёры":0,"(без направления)":64,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":69}},{"label":"Неделя 43 (с 19 - 25 Октябрь 2026)","cumul":{"B2C":5,"B2B":6,"Партнёры":0,"(без направления)":66,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":72}},{"label":"Неделя 44 (с 26 - 1 Ноябрь 2026)","cumul":{"B2C":7,"B2B":10,"Партнёры":0,"(без направления)":77,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":83}},{"label":"Неделя 45 (с 2 - 8 Ноябрь 2026)","cumul":{"B2C":7,"B2B":14,"Партнёры":1,"(без направления)":79,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":87}},{"label":"Неделя 46 (с 9 - 15 Ноябрь 2026)","cumul":{"B2C":9,"B2B":20,"Партнёры":1,"(без направления)":97,"inWork":0,"inWorkN":0,"kval":0,"pay":0,"inWork_B2C":0,"inWork_B2B":0,"inWork_Партнёры":0,"inWork_(без направления)":0,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":0,"pay_B2C":0,"pay_B2B":0,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":104}},{"label":"Неделя 47 (с 16 - 22 Ноябрь 2026)","cumul":{"B2C":13,"B2B":29,"Партнёры":1,"(без направления)":112,"inWork":2,"inWorkN":0,"kval":1,"pay":1,"inWork_B2C":0,"inWork_B2B":1,"inWork_Партнёры":0,"inWork_(без направления)":1,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":0,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":1,"pay_B2C":0,"pay_B2B":1,"pay_Партнёры":0,"pay_(без направления)":0,"Брак":122}},{"label":"Неделя 48 (с 23 - 29 Ноябрь 2026)","cumul":{"B2C":21,"B2B":33,"Партнёры":2,"(без направления)":120,"inWork":6,"inWorkN":0,"kval":3,"pay":3,"inWork_B2C":2,"inWork_B2B":2,"inWork_Партнёры":1,"inWork_(без направления)":1,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":2,"kval_B2B":0,"kval_Партнёры":0,"kval_(без направления)":1,"pay_B2C":0,"pay_B2B":2,"pay_Партнёры":1,"pay_(без направления)":0,"Брак":134}},{"label":"Неделя 49 (с 30 - 6 Декабрь 2026)","cumul":{"B2C":28,"B2B":36,"Партнёры":2,"(без направления)":130,"inWork":11,"inWorkN":1,"kval":6,"pay":4,"inWork_B2C":6,"inWork_B2B":3,"inWork_Партнёры":1,"inWork_(без направления)":1,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":4,"kval_B2B":1,"kval_Партнёры":0,"kval_(без направления)":1,"pay_B2C":1,"pay_B2B":2,"pay_Партнёры":1,"pay_(без направления)":0,"Брак":147}},{"label":"Неделя 50 (с 7 - 13 Декабрь 2026)","cumul":{"B2C":29,"B2B":36,"Партнёры":2,"(без направления)":131,"inWork":12,"inWorkN":2,"kval":6,"pay":4,"inWork_B2C":6,"inWork_B2B":3,"inWork_Партнёры":1,"inWork_(без направления)":2,"inWorkN_B2C":0,"inWorkN_B2B":0,"inWorkN_Партнёры":0,"inWorkN_(без направления)":0,"kval_B2C":4,"kval_B2B":1,"kval_Партнёры":0,"kval_(без направления)":1,"pay_B2C":1,"pay_B2B":2,"pay_Партнёры":1,"pay_(без направления)":0,"Брак":148}}],"period_options":[{"key":"2026-08","label":"Август 2026"},{"key":"2026-09","label":"Сентябрь 2026"},{"key":"2026-10","label":"Октябрь 2026"},{"key":"2026-11","label":"Ноябрь 2026"},{"key":"2026-12","label":"Декабрь 2026"},{"key":"2026-08-06","label":"6 Июль 2026"},{"key":"2026-08-10","label":"10 Июль 2026"},{"key":"2026-08-11","label":"11 Июль 2026"},{"key":"2026-08-12","label":"12 Июль 2026"},{"key":"2026-08-13","label":"13 Июль 2026"},{"key":"2026-08-14","label":"14 Июль 2026"},{"key":"2026-08-21","label":"21 Июль 2026"},{"key":"2026-08-27","label":"27 Июль 2026"},{"key":"2026-08-28","label":"28 Июль 2026"},{"key":"2026-09-02","label":"2 Август 2026"},{"key":"2026-09-03","label":"3 Август 2026"},{"key":"2026-09-08","label":"8 Август 2026"},{"key":"2026-09-10","label":"10 Август 2026"},{"key":"2026-09-14","label":"14 Август 2026"},{"key":"2026-09-20","label":"20 Август 2026"},{"key":"2026-09-21","label":"21 Август 2026"},{"key":"2026-09-23","label":"23 Август 2026"},{"key":"2026-09-24","label":"24 Август 2026"},{"key":"2026-09-25","label":"25 Август 2026"},{"key":"2026-09-29","label":"29 Август 2026"},{"key":"2026-10-06","label":"6 Сентябрь 2026"},{"key":"2026-10-07","label":"7 Сентябрь 2026"},{"key":"2026-10-08","label":"8 Сентябрь 2026"},{"key":"2026-10-09","label":"9 Сентябрь 2026"},{"key":"2026-10-12","label":"12 Сентябрь 2026"},{"key":"2026-10-13","label":"13 Сентябрь 2026"},{"key":"2026-10-14","label":"14 Сентябрь 2026"},{"key":"2026-10-15","label":"15 Сентябрь 2026"},{"key":"2026-10-16","label":"16 Сентябрь 2026"},{"key":"2026-10-17","label":"17 Сентябрь 2026"},{"key":"2026-10-18","label":"18 Сентябрь 2026"},{"key":"2026-10-21","label":"21 Сентябрь 2026"},{"key":"2026-10-22","label":"22 Сентябрь 2026"},{"key":"2026-10-23","label":"23 Сентябрь 2026"},{"key":"2026-10-26","label":"26 Сентябрь 2026"},{"key":"2026-10-27","label":"27 Сентябрь 2026"},{"key":"2026-10-29","label":"29 Сентябрь 2026"},{"key":"2026-10-30","label":"30 Сентябрь 2026"},{"key":"2026-10-31","label":"31 Сентябрь 2026"},{"key":"2026-11-01","label":"1 Октябрь 2026"},{"key":"2026-11-02","label":"2 Октябрь 2026"},{"key":"2026-11-03","label":"3 Октябрь 2026"},{"key":"2026-11-04","label":"4 Октябрь 2026"},{"key":"2026-11-05","label":"5 Октябрь 2026"},{"key":"2026-11-07","label":"7 Октябрь 2026"},{"key":"2026-11-09","label":"9 Октябрь 2026"},{"key":"2026-11-10","label":"10 Октябрь 2026"},{"key":"2026-11-12","label":"12 Октябрь 2026"},{"key":"2026-11-13","label":"13 Октябрь 2026"},{"key":"2026-11-14","label":"14 Октябрь 2026"},{"key":"2026-11-16","label":"16 Октябрь 2026"},{"key":"2026-11-17","label":"17 Октябрь 2026"},{"key":"2026-11-18","label":"18 Октябрь 2026"},{"key":"2026-11-19","label":"19 Октябрь 2026"},{"key":"2026-11-20","label":"20 Октябрь 2026"},{"key":"2026-11-21","label":"21 Октябрь 2026"},{"key":"2026-11-22","label":"22 Октябрь 2026"},{"key":"2026-11-23","label":"23 Октябрь 2026"},{"key":"2026-11-24","label":"24 Октябрь 2026"},{"key":"2026-11-25","label":"25 Октябрь 2026"},{"key":"2026-11-26","label":"26 Октябрь 2026"},{"key":"2026-11-27","label":"27 Октябрь 2026"},{"key":"2026-11-28","label":"28 Октябрь 2026"},{"key":"2026-11-30","label":"30 Октябрь 2026"},{"key":"2026-12-01","label":"1 Ноябрь 2026"},{"key":"2026-12-02","label":"2 Ноябрь 2026"},{"key":"2026-12-03","label":"3 Ноябрь 2026"},{"key":"2026-12-04","label":"4 Ноябрь 2026"},{"key":"2026-12-06","label":"6 Ноябрь 2026"},{"key":"2026-12-07","label":"7 Ноябрь 2026"},{"key":"2026-12-08","label":"8 Ноябрь 2026"},{"key":"2026-12-09","label":"9 Ноябрь 2026"},{"key":"2026-12-10","label":"10 Ноябрь 2026"}],"all_months":["2026-08","2026-09","2026-10","2026-11","2026-12"],"weekly_refusal":[{"label":"Неделя 32 (с 3 - 9 Август 2026)","cumul_refusal":{"Не удалось связаться":8,"Дубль":0,"Тест":0,"Дорого":0,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 33 (с 10 - 16 Август 2026)","cumul_refusal":{"Не удалось связаться":12,"Дубль":0,"Тест":0,"Дорого":0,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 34 (с 17 - 23 Август 2026)","cumul_refusal":{"Не удалось связаться":13,"Дубль":0,"Тест":0,"Дорого":0,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 35 (с 24 - 30 Август 2026)","cumul_refusal":{"Не удалось связаться":21,"Дубль":0,"Тест":0,"Дорого":0,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 36 (с 31 - 6 Сентябрь 2026)","cumul_refusal":{"Не удалось связаться":24,"Дубль":0,"Тест":0,"Дорого":0,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 37 (с 7 - 13 Сентябрь 2026)","cumul_refusal":{"Не удалось связаться":27,"Дубль":0,"Тест":0,"Дорого":0,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 38 (с 14 - 20 Сентябрь 2026)","cumul_refusal":{"Не удалось связаться":30,"Дубль":0,"Тест":0,"Дорого":0,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 39 (с 21 - 27 Сентябрь 2026)","cumul_refusal":{"Не удалось связаться":33,"Дубль":0,"Тест":0,"Дорого":0,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 40 (с 28 - 4 Октябрь 2026)","cumul_refusal":{"Не удалось связаться":40,"Дубль":0,"Тест":0,"Дорого":0,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 41 (с 5 - 11 Октябрь 2026)","cumul_refusal":{"Не удалось связаться":57,"Дубль":0,"Тест":0,"Дорого":1,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 42 (с 12 - 18 Октябрь 2026)","cumul_refusal":{"Не удалось связаться":68,"Дубль":0,"Тест":0,"Дорого":1,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":0}},{"label":"Неделя 43 (с 19 - 25 Октябрь 2026)","cumul_refusal":{"Не удалось связаться":70,"Дубль":0,"Тест":0,"Дорого":1,"Фейк":0,"Другое (причина в комментариях)":0,"Не заинтересован":0,"Перестал отвечать":1}},{"label":"Неделя 44 (с 26 - 1 Ноябрь 2026)","cumul_refusal":{"Не удалось связаться":77,"Дубль":0,"Тест":0,"Дорого":3,"Фейк":0,"Другое (причина в комментариях)":1,"Не заинтересован":1,"Перестал отвечать":1}},{"label":"Неделя 45 (с 2 - 8 Ноябрь 2026)","cumul_refusal":{"Не удалось связаться":79,"Дубль":0,"Тест":0,"Дорого":3,"Фейк":0,"Другое (причина в комментариях)":1,"Не заинтересован":3,"Перестал отвечать":1}},{"label":"Неделя 46 (с 9 - 15 Ноябрь 2026)","cumul_refusal":{"Не удалось связаться":83,"Дубль":1,"Тест":1,"Дорого":4,"Фейк":8,"Другое (причина в комментариях)":3,"Не заинтересован":3,"Перестал отвечать":1}},{"label":"Неделя 47 (с 16 - 22 Ноябрь 2026)","cumul_refusal":{"Не удалось связаться":84,"Дубль":1,"Тест":9,"Дорого":6,"Фейк":11,"Другое (причина в комментариях)":7,"Не заинтересован":3,"Перестал отвечать":1}},{"label":"Неделя 48 (с 23 - 29 Ноябрь 2026)","cumul_refusal":{"Не удалось связаться":84,"Дубль":2,"Тест":12,"Дорого":6,"Фейк":17,"Другое (причина в комментариях)":9,"Не заинтересован":3,"Перестал отвечать":1}},{"label":"Неделя 49 (с 30 - 6 Декабрь 2026)","cumul_refusal":{"Не удалось связаться":86,"Дубль":2,"Тест":12,"Дорого":7,"Фейк":25,"Другое (причина в комментариях)":11,"Не заинтересован":3,"Перестал отвечать":1}},{"label":"Неделя 50 (с 7 - 13 Декабрь 2026)","cumul_refusal":{"Не удалось связаться":86,"Дубль":2,"Тест":12,"Дорого":7,"Фейк":26,"Другое (причина в комментариях)":11,"Не заинтересован":3,"Перестал отвечать":1}}]}};
+
+function fmt(n) { return n == null ? '—' : n.toLocaleString('ru-RU'); }
+const MONTHS_RU = ['','Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+function formatDateRu(ds) { const p=ds.split('.'); return `${parseInt(p[0])} ${MONTHS_RU[parseInt(p[1])]} ${p[2]}`; }
+
+function doLogin() {
+  if(document.getElementById('username').value===CREDENTIALS.user && document.getElementById('password').value===CREDENTIALS.pass){
+    document.getElementById('login-screen').style.display='none'; document.getElementById('dashboard').style.display='block';
+    document.getElementById('header-date').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}); buildDashboard();
+  } else { document.getElementById('login-error').textContent='Неверный логин или пароль'; }
+}
+document.getElementById('password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+function doLogout(){document.getElementById('login-screen').style.display='flex';document.getElementById('dashboard').style.display='none';document.getElementById('username').value='';document.getElementById('password').value='';document.getElementById('login-error').textContent='';}
+function openModal(){document.getElementById('data-modal').classList.add('open');document.getElementById('json-input').value=JSON.stringify(DATA,null,2);}
+function closeModal(){document.getElementById('data-modal').classList.remove('open');}
+function applyData(){try{Object.assign(DATA,JSON.parse(document.getElementById('json-input').value));migrateData();buildDashboard();closeModal();}catch(e){alert('Ошибка JSON: '+e.message);}}
+
+// Run migration after data loads
+function migrateData(){
+  if(!DATA.leads?.deals) return;
+  // Old data had dir='Брак' for bad deals; fix to new structure
+  DATA.leads.deals.forEach(d=>{
+    if(d.dir==='Брак'){
+      d.isBrak = true;
+      d.dir = extractDir(d.s+' '+d.src); // fallback — actual direction should come from CSV
+    }
+  });
+}
+
+// ============================================================
+// CSV UPLOAD MODAL
+// ============================================================
+let pendingCSVData = null;
+const BRAK_STAGES_SET = new Set([
+  'Не удалось связаться','Фейк','Тест',
+  'Другое (причина в комментариях)','Дорого',
+  'Не заинтересован','Дубль','Перестал отвечать'
+]);
+
+function openUploadModal() {
+  document.getElementById('upload-modal').classList.add('open');
+  document.getElementById('upload-status').innerHTML = '';
+  document.getElementById('apply-csv-btn').style.display = 'none';
+  document.getElementById('csv-file-input').value = '';
+  pendingCSVData = null;
+}
+function closeUploadModal() {
+  document.getElementById('upload-modal').classList.remove('open');
+  pendingCSVData = null;
+}
+
+function parseCSV(text) {
+  // Robust CSV parser for Bitrix24 exports (semicolon delimiter, quoted fields)
+  const rows = [];
+  let inQuotes = false;
+  let fields = [];
+  let field = '';
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (i + 1 < text.length && text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ';') {
+        fields.push(field.trim());
+        field = '';
+      } else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && i + 1 < text.length && text[i + 1] === '\n') i++;
+        if (fields.length > 0 || field.length > 0) {
+          fields.push(field.trim());
+          rows.push(fields.map(f => f.replace(/^"/, '').replace(/"$/, '')));
+        }
+        fields = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+  }
+  if (fields.length > 0 || field.length > 0) {
+    fields.push(field.trim());
+    rows.push(fields.map(f => f.replace(/^"/, '').replace(/"$/, '')));
+  }
+  return rows;
+}
+
+function dateToISO(d) {
+  if (!d) return '';
+  const p = d.trim().split('.');
+  if (p.length < 3) return '';
+  return `${p[2].trim().split(/\s/)[0]}-${p[1].trim()}-${p[0].trim()}`;
+}
+
+function extractDir(name) {
+  if (!name) return '(без направления)';
+  const n = name.trim();
+  if (/B2C|В2С/i.test(n)) return 'B2C';
+  if (/B2B|В2В/i.test(n)) return 'B2B';
+  if (/Партнёр|Партнеры|Partner|Партн|Парт/i.test(n)) return 'Партнёры';
+  return '(без направления)';
+}
+
+function buildDataFromCSV(rows) {
+  const header = rows[0];
+  const colIdx = {};
+  header.forEach((h, i) => colIdx[h] = i);
+  const allDeals = [];
+  const dayCounts = {};
+  const allMonths = [];
+  const WD = ['B2C','B2B','Партнёры','(без направления)'];
+  const STAGE_KEYS = ['inWork','inWorkN','kval','pay'];
+  const WK = [...WD, 'inWork','inWorkN','kval','pay'];
+  for (const sk of STAGE_KEYS) for (const dk of WD) WK.push(sk + '_' + dk);
+  const AS_ALL = ['Не обработано','В работе','Квалифицирован','Ожидание оплаты','Внесена предоплата','Оплачено полностью'];
+  const AS_N = ['Не обработано','В работе'];
+  const QUAL = ['Квалифицирован','Ожидание оплаты'];
+  const PAY = ['Внесена предоплата','Оплачено полностью'];
+
+  for (let ri = 1; ri < rows.length; ri++) {
+    const row = rows[ri];
+    if (row.length < 153) continue;
+    const stage = row[colIdx['Стадия сделки']] || '';
+    const src = row[colIdx['Источник']] || '';
+    const name = row[colIdx['Название сделки']] || '';
+    const createdRaw = row[colIdx['Дата создания']] || '';
+    if (!createdRaw) continue;
+    const isoKey = dateToISO(createdRaw);
+    if (!isoKey) continue;
+    const cp = createdRaw.split('.');
+    const monthKey = `${cp[2]?.trim().split(/\s/)[0]}-${cp[1]?.trim()}`;
+    allMonths.push(monthKey);
+    dayCounts[isoKey] = (dayCounts[isoKey] || 0) + 1;
+
+    const rawDir = (row[colIdx['Направление продаж']] || '').trim();
+    let dirKey;
+    if (rawDir === 'B2C') dirKey = 'B2C';
+    else if (rawDir === 'B2B') dirKey = 'B2B';
+    else if (rawDir === 'Партнёры' || rawDir === 'Партнеры') dirKey = 'Партнёры';
+    else if (rawDir) dirKey = extractDir(rawDir);
+    else dirKey = extractDir(name);
+
+    const isBrak = BRAK_STAGES_SET.has(stage);
+    allDeals.push({ d: createdRaw, dk: isoKey, s: stage, src: src || '(без источника)', dir: dirKey, isBrak: isBrak });
+  }
+
+  const periodOptions = [];
+  for (const day of Object.keys(dayCounts).sort()) {
+    const d = new Date(day);
+    periodOptions.push({ key: day, label: `${d.getDate()} ${MONTHS_RU[d.getMonth()+1]} ${d.getFullYear()}` });
+  }
+  for (const mk of [...new Set(allMonths)].sort()) {
+    const parts = mk.split('-');
+    periodOptions.push({ key: mk, label: `${MONTHS_RU[parseInt(parts[1])]} ${parts[0]}` });
+  }
+  periodOptions.sort((a,b) => a.key.length === 7 ? (a.key < b.key ? -1 : 1) : 1);
+
+  const wkDeals = {};
+  for (const deal of allDeals) {
+    const dt = new Date(deal.dk);
+    const isoWk = dt.getFullYear() + '-W' + String(Math.ceil(((dt - new Date(dt.getFullYear(),0,1)) / 604800000))).padStart(2,'0');
+    if (!wkDeals[isoWk]) { wkDeals[isoWk] = {}; for (const k of WK) wkDeals[isoWk][k] = 0; }
+    const dirK = deal.dir;
+    const stage = deal.s;
+    if (WD.includes(dirK)) wkDeals[isoWk][dirK] = (wkDeals[isoWk][dirK]||0) + 1;
+    if (AS_ALL.includes(stage)) { wkDeals[isoWk]['inWork']++; wkDeals[isoWk]['inWork_' + dirK]++; }
+    if (AS_N.includes(stage)) wkDeals[isoWk]['inWorkN']++;
+    if (QUAL.includes(stage)) { wkDeals[isoWk]['kval']++; wkDeals[isoWk]['kval_' + dirK]++; }
+    if (PAY.includes(stage)) { wkDeals[isoWk]['pay']++; wkDeals[isoWk]['pay_' + dirK]++; }
+    if (deal.isBrak) { wkDeals[isoWk]['Брак'] = (wkDeals[isoWk]['Брак']||0) + 1; }
+  }
+
+  // Refusal by week
+  const REFUSAL_LABELS = {'Не удалось связаться':0,'Фейк':0,'Тест':0,'Другое (причина в комментариях)':0,'Дорого':0,'Не заинтересован':0,'Дубль':0,'Перестал отвечать':0};
+  const weeklyRefusal = [];
+  const refCumul = {};
+  for (const k in REFUSAL_LABELS) refCumul[k] = 0;
+  for (const wk of Object.keys(wkDeals).sort()) {
+    for (const deal of allDeals) {
+      const dt = new Date(deal.dk);
+      const isoWk = dt.getFullYear() + '-W' + String(Math.ceil(((dt - new Date(dt.getFullYear(),0,1)) / 604800000))).padStart(2,'0');
+      if (isoWk === wk && deal.isBrak) {
+        refCumul[deal.s] = (refCumul[deal.s]||0) + 1;
+      }
+    }
+    const parts = wk.split('-W');
+    const d = new Date(parseInt(parts[0]), 0, 1);
+    const ws = String(d.getDate()).padStart(2,'0') + '.01.' + d.getFullYear();
+    weeklyRefusal.push({ label: `Неделя ${parts[1]} (${ws}${parts[0]})`, cumul_refusal: {...refCumul} });
+  }
+
+  const weekly = [];
+  const cumul = {};
+  for (const k of WK) cumul[k] = 0;
+  cumul['Брак'] = 0;
+  for (const wk of Object.keys(wkDeals).sort()) {
+    for (const k of WK) cumul[k] += wkDeals[wk][k] || 0;
+    cumul['Брак'] += wkDeals[wk]['Брак'] || 0;
+    const parts = wk.split('-W');
+    const d = new Date(parseInt(parts[0]), 0, 1);
+    const ws = String(d.getDate()).padStart(2,'0') + '.01.' + d.getFullYear();
+    weekly.push({ label: `Неделя ${parts[1]} (${ws}${parts[0]})`, cumul: {...cumul} });
+  }
+
+  return {
+    leads: {
+      deals: allDeals.sort((a,b) => a.dk.localeCompare(b.dk)),
+      weekly, period_options: periodOptions,
+      all_months: [...new Set(allMonths)].sort(),
+      weekly_refusal: weeklyRefusal
+    }
+  };
+}
+
+function handleCSVFile(file) {
+  console.log('handleCSVFile called, file:', file?.name, 'size:', file?.size);
+  const status = document.getElementById('upload-status');
+  status.innerHTML = '⏳ Читаю файл...';
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    console.log('FileReader onload, result length:', e?.target?.result?.length);
+    try {
+      if (!e || !e.target || !e.target.result) {
+        status.innerHTML = '<span class="err">❌ Файл пустой или не прочитан</span>';
+        return;
+      }
+      const text = e.target.result;
+      console.log('Text length:', text.length, 'first 200:', text.substring(0, 200));
+      const rows = parseCSV(text);
+      console.log('Parsed rows:', rows.length, 'first row cols:', rows[0]?.length);
+      if (rows.length < 2) {
+        status.innerHTML = '<span class="err">❌ В файле нет данных</span>';
+        return;
+      }
+      const data = buildDataFromCSV(rows);
+      console.log('Data built, deals:', data.leads.deals.length, 'weeks:', data.leads.weekly.length);
+      status.innerHTML = `<span class="ok">✅ Прочитано ${data.leads.deals.length} сделок, ${data.leads.weekly.length} недель</span>`;
+      pendingCSVData = data;
+      document.getElementById('apply-csv-btn').style.display = 'inline-block';
+    } catch (err) {
+      console.error('CSV processing error:', err);
+      status.innerHTML = `<span class="err">❌ Ошибка: ${err.message}</span>`;
+      pendingCSVData = null;
+      document.getElementById('apply-csv-btn').style.display = 'none';
+    }
+  };
+  reader.onerror = () => {
+    console.error('FileReader error');
+    status.innerHTML = '<span class="err">❌ Не удалось прочитать файл</span>';
+  };
+  console.log('Starting readAsText...');
+  reader.readAsText(file, 'UTF-8');
+}
+
+function applyUploadedData() {
+  if (!pendingCSVData) return;
+  Object.assign(DATA, pendingCSVData);
+  buildDashboard();
+  closeUploadModal();
+}
+
+// Attach CSV input handler when the page loads
+document.getElementById('csv-file-input').addEventListener('change', e => {
+  if (e.target.files[0]) handleCSVFile(e.target.files[0]);
+});
+
+let tabIdx=0;
+function createTab(title,html){
+  const idx=tabIdx++;
+  const tab=document.createElement('button');tab.className='tab';tab.textContent=title;
+  tab.onclick=()=>{document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));tab.classList.add('active');document.getElementById('pane-'+idx).classList.add('active');};
+  document.getElementById('tabs-bar').appendChild(tab);
+  document.getElementById('tabs-panes').appendChild(Object.assign(document.createElement('div'),{className:'tab-content',id:'pane-'+idx,innerHTML:html}));
+}
+
+function calcStats(deals){
+  const AS_ALL = ['Не обработано','В работе','Квалифицирован','Ожидание оплаты','Внесена предоплата','Оплачено полностью'];
+  const AS_NARROW = ['Не обработано','В работе'];
+  const QUAL_STAGES = ['Квалифицирован','Ожидание оплаты'];
+  const PAY_STAGES = ['Внесена предоплата','Оплачено полностью'];
+  let total=0,inWork=0,inWorkN=0,kval=0,payment=0,brak=0;
+  let byDir={'B2C':0,'B2B':0,'Партнёры':0,'(без направления)':0};
+  let byDirInWork={'B2C':0,'B2B':0,'Партнёры':0,'(без направления)':0};
+  let byDirInWorkN={'B2C':0,'B2B':0,'Партнёры':0,'(без направления)':0};
+  let byDirKval={'B2C':0,'B2B':0,'Партнёры':0,'(без направления)':0};
+  let byDirPay={'B2C':0,'B2B':0,'Партнёры':0,'(без направления)':0};
+  let byDirBrak={'B2C':0,'B2B':0,'Партнёры':0,'(без направления)':0};
+  deals.forEach(d=>{
+    const dir = d.dir || '(без направления)';
+    total++;
+    byDir[dir]=byDir[dir]||0; byDir[dir]++;
+    if(AS_ALL.includes(d.s)){inWork++; byDirInWork[dir]=byDirInWork[dir]||0; byDirInWork[dir]++;}
+    if(AS_NARROW.includes(d.s)){inWorkN++; byDirInWorkN[dir]=byDirInWorkN[dir]||0; byDirInWorkN[dir]++;}
+    if(QUAL_STAGES.includes(d.s)){kval++; byDirKval[dir]=byDirKval[dir]||0; byDirKval[dir]++;}
+    if(PAY_STAGES.includes(d.s)){payment++; byDirPay[dir]=byDirPay[dir]||0; byDirPay[dir]++;}
+    if(d.isBrak){brak++; byDirBrak[dir]=byDirBrak[dir]||0; byDirBrak[dir]++;}
+  });
+  return{total,inWork,inWorkN,kval,payment,brak,byDir,byDirInWork,byDirInWorkN,byDirKval,byDirPay,byDirBrak};
+}
+
+function dirCardsHTML(label,s){
+  function dirRow(d){
+    const vals = {'B2C':d.B2C||0,'B2B':d.B2B||0,'Партнёры':d.Партнёры||0,'Без':d['(без направления)']||0};
+    return`<div class="dir-row"><span class="dir-chip b2c">B2C: ${vals.B2C}</span><span class="dir-chip b2b">B2B: ${vals.B2B}</span><span class="dir-chip partners">Парт: ${vals.Партнёры}</span><span class="dir-chip none">Без: ${vals.Без}</span></div>`;
+  }
+  const REFUSAL_LABELS = {'Не удалось связаться':'Не удалось связаться','Фейк':'Фейк','Тест':'Тест','Другое (причина в комментариях)':'Другое','Дорого':'Дорого','Не заинтересован':'Не заинтересован','Дубль':'Дубль','Перестал отвечать':'Перестал отвечать'};
+  return`<div class="summary-cards">
+    <div class="summary-card"><div class="label">Всего</div><div class="value">${fmt(s.total)}</div>${dirRow(s.byDir)}</div>
+    <div class="summary-card"><div class="label">Всего в работе</div><div class="value">${fmt(s.inWork)}</div>${dirRow(s.byDirInWork)}</div>
+    <div class="summary-card"><div class="label">В работе</div><div class="value">${fmt(s.inWorkN)}</div>${dirRow(s.byDirInWorkN)}</div>
+    <div class="summary-card"><div class="label">Квалы</div><div class="value highlight-yellow">${fmt(s.kval)}</div>${dirRow(s.byDirKval)}</div>
+    <div class="summary-card"><div class="label">Оплата</div><div class="value">${fmt(s.payment)}</div>${dirRow(s.byDirPay)}</div>
+    <div class="summary-card"><div class="label">Брак</div><div class="value negative">${fmt(s.brak)}</div><div class="dir-row" id="brak-refusal-row"></div></div>
+  </div>`;
+}
+
+function refusalChipsHTML(refusalData) {
+  const REFUSAL_LABELS = {'Не удалось связаться':'Не удалось связаться','Фейк':'Фейк','Тест':'Тест','Другое (причина в комментариях)':'Другое','Дорого':'Дорого','Не заинтересован':'Не заинтересован','Дубль':'Дубль','Перестал отвечать':'Перестал отвечать'};
+  let h = '<div class="dir-row">';
+  for (const key in REFUSAL_LABELS) {
+    if ((refusalData[key]||0) > 0) {
+      h += `<span class="dir-chip brak">${REFUSAL_LABELS[key]}: ${refusalData[key]}</span>`;
+    }
+  }
+  h += '</div>';
+  return h;
+}
+
+function getBrakRefusal() {
+  const wr = DATA.leads.weekly_refusal;
+  if (!wr || wr.length === 0) return {};
+  return wr[wr.length - 1].cumul_refusal || {};
+}
+
+// Precompute day ranges for each month
+function getMonthRange(monthKey) {
+  const parts = monthKey.split('-');
+  const year = parseInt(parts[0]);
+  const month = parseInt(parts[1]);
+  const firstDay = `${year}-${String(month).padStart(2,'0')}-01`;
+  const lastDay = new Date(year, month, 0);
+  const lastDayStr = `${year}-${String(month).padStart(2,'0')}-${String(lastDay.getDate()).padStart(2,'0')}`;
+  return { firstDay, lastDayStr };
+}
+
+function getDaysForMonth(monthKey) {
+  const parts = monthKey.split('-');
+  const year = parseInt(parts[0]);
+  const month = parseInt(parts[1]);
+  const days = new Date(year, month, 0).getDate();
+  const result = [];
+  for (let d = 1; d <= days; d++) {
+    result.push(`${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`);
+  }
+  return result;
+}
+
+// ============================================================
+// NEW FILTER — multi-step date picker with dropdown type
+// ============================================================
+
+function openDatePicker(onDone, opts) {
+  // opts: { stepHint: 'from' | 'to' }
+  opts = opts || {};
+  const overlay = document.createElement('div');
+  overlay.className = 'mini-cal-overlay';
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+
+  const cal = document.createElement('div');
+  cal.className = 'mini-cal';
+
+  // Multi-step state
+  let step = 'month'; // 'year' | 'month' | 'days'
+  let pickedYear = null;
+  let pickedMonth = null;
+  const monthKey = `${pickedYear}-${String(pickedMonth).padStart(2,'0')}`;
+
+  function getAvailableMonths() {
+    // Return list of {year, months} from DATA
+    const allMonths = DATA.leads.all_months;
+    const years = [...new Set(allMonths.map(m => m.split('-')[0]))].sort();
+    const result = {};
+    years.forEach(y => { result[y] = allMonths.filter(m => m.startsWith(y)).map(m => parseInt(m.split('-')[1])); });
+    return result;
+  }
+
+  const availMonths = getAvailableMonths();
+
+  function render() {
+    let html = '';
+
+    if (step === 'year') {
+      html += `<div class="mini-cal-title">Выберите год</div>`;
+      html += `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">`;
+      Object.keys(availMonths).forEach(y => {
+        html += `<div style="padding:10px;border-radius:8px;border:1px solid var(--border);text-align:center;cursor:pointer;font-size:13px;" data-year="${y}" class="year-btn">${y}</div>`;
+      });
+      html += `</div>`;
+      html += `<button class="mini-cal-back" data-action="cancel">Отмена</button>`;
+      cal.innerHTML = html;
+
+      cal.querySelectorAll('.year-btn').forEach(btn => {
+        btn.onclick = () => {
+          pickedYear = btn.dataset.year;
+          step = 'month';
+          render();
+        };
+      });
+      cal.querySelector('[data-action="cancel"]').onclick = () => overlay.remove();
+
+    } else if (step === 'month') {
+      html += `<div class="mini-cal-title">Выберите год и месяц</div>`;
+      html += `<div class="mini-cal-steps">`;
+      // Year selector
+      html += `<select id="pc-year">`;
+      html += `<option value="">Год</option>`;
+      Object.keys(availMonths).forEach(y => {
+        html += `<option value="${y}" ${pickedYear === y ? 'selected' : ''}>${y}</option>`;
+      });
+      html += `</select>`;
+      // Month selector
+      html += `<select id="pc-month">`;
+      html += `<option value="">Месяц</option>`;
+      if (pickedYear && availMonths[pickedYear]) {
+        availMonths[pickedYear].forEach(m => {
+          html += `<option value="${m}" ${pickedMonth === m ? 'selected' : ''}>${MONTHS_RU[m]}</option>`;
+        });
+      }
+      html += `</select>`;
+      html += `</div>`;
+
+      html += `<div style="display:flex;gap:8px;justify-content:center;">`;
+      html += `<button class="mini-cal-back" data-action="back" style="border:none;color:var(--accent);">← Назад</button>`;
+      html += `<button class="mini-cal-back" data-action="cancel" style="border:none;color:var(--muted);">Отмена</button>`;
+      html += `</div>`;
+      cal.innerHTML = html;
+
+      const yearSel = cal.querySelector('#pc-year');
+      const monthSel = cal.querySelector('#pc-month');
+
+      yearSel.onchange = () => {
+        pickedYear = yearSel.value || null;
+        pickedMonth = null;
+        // Rebuild month dropdown
+        monthSel.innerHTML = '<option value="">Месяц</option>';
+        if (pickedYear && availMonths[pickedYear]) {
+          availMonths[pickedYear].forEach(m => {
+            monthSel.innerHTML += `<option value="${m}">${MONTHS_RU[m]}</option>`;
+          });
+        }
+      };
+
+      monthSel.onchange = () => {
+        if (monthSel.value) {
+          pickedMonth = parseInt(monthSel.value);
+          renderDays();
+        }
+      };
+
+      cal.querySelector('[data-action="back"]').onclick = () => { step = 'year'; render(); };
+      cal.querySelector('[data-action="cancel"]').onclick = () => overlay.remove();
+
+    } else if (step === 'days') {
+      renderDays();
+    }
+
+    overlay.appendChild(cal);
+  }
+
+  function renderDays() {
+    if (!pickedYear || !pickedMonth) { step = 'month'; render(); return; }
+
+    let html = '';
+    html += `<div class="mini-cal-title">${MONTHS_RU[pickedMonth]} ${pickedYear}</div>`;
+
+    // Back button
+    html += `<button class="mini-cal-back" data-action="back">← К году и месяцу</button>`;
+
+    // Calendar grid
+    html += `<div class="mini-cal-grid">`;
+    ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(d => html += `<div class="day-name">${d}</div>`);
+
+    const firstDay = new Date(pickedYear, pickedMonth - 1, 1);
+    const lastDay = new Date(pickedYear, pickedMonth, 0);
+    const startDow = firstDay.getDay() || 7;
+    const daysInMonth = lastDay.getDate();
+
+    for (let i = 1; i < startDow; i++) {
+      html += `<div class="day disabled"></div>`;
+    }
+
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dk = `${pickedYear}-${String(pickedMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      html += `<div class="day" data-date="${dk}">${d}</div>`;
+    }
+
+    html += `</div>`; // grid
+    html += `<div class="mini-cal-back" data-action="cancel" style="margin-top:12px;">Отмена</div>`;
+    cal.innerHTML = html;
+
+    cal.querySelectorAll('.day:not(.disabled)').forEach(day => {
+      day.onclick = () => {
+        overlay.remove();
+        const chosen = day.dataset.date;
+        if (chosen) onDone(chosen);
+      };
+    });
+
+    cal.querySelector('[data-action="back"]').onclick = () => { step = 'month'; render(); };
+    cal.querySelector('[data-action="cancel"]').onclick = () => overlay.remove();
+  }
+
+  document.body.appendChild(overlay);
+  render();
+}
+
+function buildFilter(prefix) {
+  const allMonths = DATA.leads.all_months;
+  const years = [...new Set(allMonths.map(m => m.split('-')[0]))].sort();
+  return `<div class="filter-bar" id="fb-${prefix}">
+    <select id="${prefix}-year" class="cal-select empty"><option value="">Год</option>${years.map(y=>`<option value="${y}">${y}</option>`).join('')}</select>
+    <select id="${prefix}-month" class="cal-select empty"><option value="">Месяц</option></select>
+    <select id="${prefix}-type"><option value="range">Диапазон</option><option value="month">Месяц</option></select>
+    <div id="${prefix}-cal-fields" style="display:flex;gap:6px;align-items:center;">
+      <button class="cal-trigger empty" data-pfx="${prefix}" data-role="from">Выбрать дату</button>
+      <span style="color:var(--muted);font-size:11px;">→</span>
+      <button class="cal-trigger empty" data-pfx="${prefix}" data-role="to">Выбрать дату</button>
+    </div>
+    <button class="btn-find" id="${prefix}-find">Показать</button>
+  </div>`;
+}
+
+function initFilter(prefix, onApply) {
+  const pfx = prefix;
+  const deals = DATA.leads.deals;
+  const firstDeal = deals[0]?.dk || '';
+  const lastDeal = deals.slice(-1)[0]?.dk || '';
+
+  // State
+  let selFrom = '';
+  let selTo = '';
+  let selMonthKey = '';
+  let cachedYear = '';
+
+  // Populate month dropdown for a given year
+  function populateMonths(year) {
+    const sel = document.getElementById(`${pfx}-month`);
+    if (!year) {
+      sel.innerHTML = '<option value="">Месяц</option>';
+      sel.classList.add('empty');
+      return;
+    }
+    sel.innerHTML = '<option value="">Месяц</option>' + DATA.leads.all_months.filter(m => m.startsWith(year)).map(m => {
+      const mo = parseInt(m.split('-')[1]);
+      return `<option value="${m}">${MONTHS_RU[mo]}</option>`;
+    }).join('');
+    sel.classList.remove('empty');
+  }
+
+  function updateTriggerDisplay(role, dateStr) {
+    const btn = document.querySelector(`[data-pfx="${pfx}"][data-role="${role}"]`);
+    if (!btn) return;
+    if (dateStr) {
+      const parts = dateStr.split('-');
+      btn.textContent = `${parseInt(parts[2])} ${MONTHS_RU[parseInt(parts[1])]}`;
+      btn.classList.remove('empty');
+    } else {
+      btn.textContent = 'Выбрать дату';
+      btn.classList.add('empty');
+    }
+  }
+
+  function clearAll() {
+    selFrom = ''; selTo = ''; selMonthKey = '';
+    updateTriggerDisplay('from', '');
+    updateTriggerDisplay('to', '');
+  }
+
+  // Year dropdown
+  document.getElementById(`${pfx}-year`).addEventListener('change', () => {
+    cachedYear = document.getElementById(`${pfx}-year`).value;
+    populateMonths(cachedYear);
+    if (!cachedYear) clearAll();
+  });
+
+  // Month dropdown
+  document.getElementById(`${pfx}-month`).addEventListener('change', () => {
+    const val = document.getElementById(`${pfx}-month`).value;
+    if (val) { selMonthKey = val; document.getElementById(`${pfx}-month`).classList.remove('empty'); }
+  });
+
+  // Date picker buttons
+  document.querySelectorAll(`[data-pfx="${pfx}"][data-role]`).forEach(btn => {
+    btn.addEventListener('click', () => {
+      const role = btn.dataset.role;
+      openDatePicker((chosen) => {
+        if (role === 'from') {
+          selFrom = chosen;
+          // Auto-set "to" to same day initially (user can change)
+          if (!selTo) selTo = chosen;
+        } else {
+          selTo = chosen;
+        }
+        updateTriggerDisplay(role, chosen);
+        // If range is complete, auto-apply
+        if (selFrom && selTo) {
+          document.getElementById(`${pfx}-find`).click();
+        }
+      });
+    });
+  });
+
+  // "Показать" button
+  document.getElementById(`${pfx}-find`).addEventListener('click', () => {
+    const typeSel = document.getElementById(`${pfx}-type`);
+    const activeType = typeSel.value || 'range';
+
+    let fromKey, toKey;
+
+    if (activeType === 'month' && selMonthKey) {
+      const range = getMonthRange(selMonthKey);
+      fromKey = range.firstDay;
+      toKey = range.lastDayStr;
+    } else {
+      // Range mode
+      if (!selFrom || !selTo) {
+        // If year+month selected, use that as range
+        if (selMonthKey) {
+          const range = getMonthRange(selMonthKey);
+          fromKey = range.firstDay;
+          toKey = range.lastDayStr;
+        } else {
+          // No dates selected — show all data
+          fromKey = firstDeal;
+          toKey = lastDeal;
+        }
+      } else {
+        fromKey = selFrom;
+        toKey = selTo;
+      }
+    }
+
+    const filtered = getDealsForPeriod(fromKey, toKey);
+    const stats = calcStats(filtered);
+    onApply(pfx, filtered, stats);
+  });
+
+  // Helper for compare panels
+  window[`getPeriod_${prefix}`] = () => {
+    const typeSel = document.getElementById(`${pfx}-type`);
+    const activeType = typeSel.value || 'range';
+    let fromKey, toKey;
+
+    if (activeType === 'month' && selMonthKey) {
+      const range = getMonthRange(selMonthKey);
+      fromKey = range.firstDay; toKey = range.lastDayStr;
+    } else {
+      if (selFrom && selTo) {
+        fromKey = selFrom; toKey = selTo;
+      } else if (selMonthKey) {
+        const range = getMonthRange(selMonthKey);
+        fromKey = range.firstDay; toKey = range.lastDayStr;
+      } else {
+        fromKey = firstDeal; toKey = lastDeal;
+      }
+    }
+    return [fromKey, toKey];
+  };
+}
+
+function getDealsForPeriod(fromKey, toKey) {
+  return DATA.leads.deals.filter(d => d.dk && d.dk >= fromKey && d.dk <= toKey);
+}
+
+// ============================================================
+// PAYMENTS: fetch from Google Sheets
+// ============================================================
+let paymentsData = [];
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1qY7lEGRM4xT23unYXfNLYzUnMBxeiymuhaMqo9SMyUU/gviz/tq?tqx=out:csv&gid=2034806958';
+
+async function fetchPaymentsFromSheet() {
+  try {
+    const resp = await fetch(SHEET_URL);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = await resp.text();
+    const sales = parsePaymentsFromCSV(text);
+    if (!sales.length) throw new Error('Нет данных');
+    paymentsData = sales;
+    renderPaymentsTab();
+    return sales;
+  } catch (err) {
+    throw err;
+  }
+}
+
+function parsePaymentsFromCSV(text) {
+  const rows = [];
+  let cur = '';
+  let inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === '"') {
+      if (inQ && i+1 < text.length && text[i+1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if ((c === ';' || c === '\n' || c === '\r') && !inQ) {
+      rows.push(cur.split('","').map(s => s.replace(/^"/, '').replace(/"$/, '')));
+      cur = '';
+    } else cur += c;
+  }
+  if (cur) rows.push(cur.split('","').map(s => s.replace(/^"/, '').replace(/"$/, '')));
+
+  const ci = {};
+  rows[0].forEach((h, i) => ci[h] = i);
+
+  // Room number lookup
+  const rl = {};
+  for (let ri = 1; ri < rows.length; ri++) {
+    const r = rows[ri];
+    const t = (r[0]||'').trim(), c = (r[1]||'').trim(), n = (r[2]||'').trim();
+    const s = (r[4]||'').trim();
+    if (t && c && n && s === 'Новый') { rl[ri] = n; rl[ri+1] = n; }
+  }
+
+  function cm(s) { if (!s) return 0; return parseInt(s.replace(/\xa0/g,'').replace(/\$/g,'').replace(/\s/g,'').replace(/,/g,'')) || 0; }
+  function cd(s) { if (!s) return ''; return s.trim(); }
+
+  const sales = [];
+  let sn = 0;
+  for (let ri = 1; ri < rows.length; ri++) {
+    const r = rows[ri];
+    if (r.length < 25) continue;
+    const st = (r[4]||'').trim();
+    if (st !== 'Новый' && st !== 'Повторный') continue;
+    const cs = (r[13]||'').trim();
+    if (!cs || !cm(cs)) continue;
+
+    let rt = (r[0]||'').trim();
+    const rc = (r[1]||'').trim();
+    let rn = (r[2]||'').trim();
+    if (!rn && rl[ri]) rn = rl[ri];
+    if (!rt && ri > 0) { const p = rows[ri-1]; rt = (p[0]||'').trim(); }
+
+    sn++;
+    sales.push({
+      sale_number: sn,
+      room_type: rt.replace(/\n/g,' ').replace(/\xa0/g,' ').replace(/<br>/g,' ').trim(),
+      room_code: rc.replace(/_/g,' ').trim(),
+      room_number: rn,
+      client: (r[3]||'').trim(),
+      status: st,
+      total_cost: cm(cs),
+      total_paid: cm(r[14]),
+      remaining: cm(r[15]),
+      deal_id: (r[16]||'').trim(),
+      agency: (r[11]||'').trim(),
+      payments: [
+        {num:1,amount:cm(r[17]),date:cd(r[18]),label:cd(r[18])},
+        {num:2,amount:cm(r[19]),date:cd(r[20]),label:cd(r[20])},
+        {num:3,amount:cm(r[21]),date:cd(r[22]),label:cd(r[22])},
+        {num:4,amount:cm(r[23]),date:cd(r[24]),label:cd(r[24])}
+      ]
+    });
+  }
+  return sales;
+}
+
+function buildDashboard() {
+  const d = DATA;
+  document.getElementById('tabs-bar').innerHTML = '';
+  document.getElementById('tabs-panes').innerHTML = '';
+  tabIdx = 0;
+  const deals = DATA.leads.deals;
+  const firstDeal = deals[0]?.dk || '';
+  const lastDeal = deals.slice(-1)[0]?.dk || '';
+  const allStats = calcStats(deals);
+
+  // TAB 1: Сводная — сразу показываем все данные
+  createTab('📋 Сводная',
+    `<div class="section-title">Сводная</div>${buildFilter('s1')}<div id="s1-content"></div>` +
+    `<div class="compare-section"><div class="compare-header">Сравнение периодов</div>` +
+    `<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">` +
+    buildFilter('cp1') + `<div id="cp1-content"></div>` +
+    buildFilter('cp2') + `<div id="cp2-content"></div>` +
+    `</div><div id="compare-result"></div></div>`
+  );
+
+  setTimeout(() => {
+    // Show ALL data on login (no filter click needed)
+    document.getElementById('s1-content').innerHTML = dirCardsHTML('Период', allStats);
+    // Populate refusal reasons for Брак card
+    const brEl = document.getElementById('brak-refusal-row');
+    if (brEl) brEl.innerHTML = refusalChipsHTML(getBrakRefusal());
+
+    initFilter('s1', (pfx, deals, stats) => {
+      document.getElementById('s1-content').innerHTML = dirCardsHTML('Период', stats);
+      const brEl = document.getElementById('brak-refusal-row');
+      if (brEl) brEl.innerHTML = refusalChipsHTML(getBrakRefusal());
+      updateCompare();
+    });
+
+    // Initialize compare filters
+    initFilter('cp1', () => updateCompare());
+    initFilter('cp2', () => updateCompare());
+
+    function updateCompare() {
+      const [f1, t1] = window[`getPeriod_cp1`]();
+      const [f2, t2] = window[`getPeriod_cp2`]();
+      const d1 = getDealsForPeriod(f1, t1);
+      const d2 = getDealsForPeriod(f2, t2);
+      const s1 = calcStats(d1);
+      const s2 = calcStats(d2);
+
+      function cCard(label, v1, v2, color){
+        const delta = v2-v1;
+        const dStr = delta>0?`<span style="color:var(--green)">+${delta}</span>`:delta<0?`<span style="color:var(--red)">${delta}</span>`:'';
+        return`<div class="summary-card"><div class="label">${label}</div><div class="value" style="font-size:18px">${fmt(v1)} <span style="font-size:11px;color:var(--muted)">→</span> ${fmt(v2)} ${dStr}</div></div>`;
+      }
+
+      let html = `<div class="compare-acc"><h3>Сравнение</h3><div class="summary-cards">`;
+      html += cCard('Период 1', s1.total, s2.total, '');
+      html += cCard('Всего в работе', s1.inWork, s2.inWork, '');
+      html += cCard('В работе', s1.inWorkN, s2.inWorkN, '');
+      html += cCard('Квалы', s1.kval, s2.kval, 'highlight-yellow');
+      html += cCard('Оплата', s1.payment, s2.payment, 'highlight-yellow');
+      html += cCard('Брак', s1.brak, s2.brak, 'negative');
+      html += `</div>`;
+
+      html += `<div class="table-wrap"><table><thead><tr><th>Направление</th><th class="num">P1</th><th class="num">P2</th><th class="num">Δ</th></tr></thead><tbody>`;
+      ['B2C','B2B','Партнёры','(без направления)','Брак'].forEach(dk => {
+        const v1=s1.byDir[dk]||0,v2=s2.byDir[dk]||0;
+        const delta=v2-v1;
+        const dStr=delta>0?`<span style="color:var(--green)">+${delta}</span>`:delta<0?`<span style="color:var(--red)">${delta}</span>`:'';
+        const label=dk==='Брак'?'Брак':dk==='(без направления)'?'Без направления':dk;
+        html+=`<tr><td>${label}</td><td class="num">${fmt(v1)}</td><td class="num">${fmt(v2)}</td><td class="num">${dStr}</td></tr>`;
+      });
+      html+=`</tbody></table></div>`;
+      html+=`</div>`;
+      document.getElementById('compare-result').innerHTML = html;
+    }
+  }, 100);
+
+  // TAB 2: Направления
+  createTab('🎯 Направления', `<div class="section-title">Декомпозиция по направлениям</div>${buildFilter('d1')}<div id="dir-content"></div>`);
+  setTimeout(() => {
+    initFilter('d1', (pfx, deals) => {
+      const QUAL_STAGES=['Квалифицирован','Ожидание оплаты'];
+      const PAY_SET=['Внесена предоплата','Оплачено полностью'];
+      const dirKeys=['B2C','B2B','Партнёры','(без направления)','Брак'];
+      const dirLabels={'B2C':'B2C','B2B':'B2B','Партнёры':'Партнёры','(без направления)':'Без направления','Брак':'Брак'};
+      let rows='';
+      dirKeys.forEach(dk => {
+        const td=deals.filter(x=>x.dir===dk);
+        const t=td.length;
+        const w=td.filter(x=>['Не обработано','В работе','Квалифицирован','Ожидание оплаты','Внесена предоплата','Оплачено полностью'].includes(x.s)).length;
+        const wN=td.filter(x=>['Не обработано','В работе'].includes(x.s)).length;
+        const k=td.filter(x=>QUAL_STAGES.includes(x.s)).length;
+        const p=td.filter(x=>PAY_SET.includes(x.s)).length;
+        const b=td.filter(x=>x.isBrak).length;
+        rows+=`<tr><td>${dirLabels[dk]}</td><td class="num">${fmt(t)}</td><td class="num">${fmt(w)}</td><td class="num">${fmt(wN)}</td><td class="num">${fmt(k)}</td><td class="num">${fmt(p)}</td><td class="num negative">${fmt(b)}</td></tr>`;
+      });
+      document.getElementById('dir-content').innerHTML=`<div class="table-wrap"><table><thead><tr><th>Направление</th><th class="num">Всего</th><th class="num">Всего в работе</th><th class="num">В работе</th><th class="num">Квалы</th><th class="num">Оплата</th><th class="num">Брак</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    });
+  }, 150);
+
+  // TAB 3: Источники — этапы: Всего, Всего в работе, В работе, Квалы, Оплата, Брак
+  createTab('📡 Источники', `<div class="section-title">Источники лидов</div>${buildFilter('s2')}<div id="src-content"></div>`);
+  setTimeout(() => {
+    initFilter('s2', (pfx, deals) => {
+      const QUAL_STAGES=['Квалифицирован','Ожидание оплаты'];
+      const AS_ALL=['Не обработано','В работе','Квалифицирован','Ожидание оплаты','Внесена предоплата','Оплачено полностью'];
+      const PAY_SET=['Внесена предоплата','Оплачено полностью'];
+      const sd={}; deals.forEach(d=>{
+        const k=d.src;
+        if(!sd[k]) sd[k]={total:0,inWork:0,inWorkN:0,kval:0,pay:0,brak:0};
+        sd[k].total++;
+        if(AS_ALL.includes(d.s)) sd[k].inWork++;
+        if(['Не обработано','В работе'].includes(d.s)) sd[k].inWorkN++;
+        if(QUAL_STAGES.includes(d.s)) sd[k].kval++;
+        if(PAY_SET.includes(d.s)) sd[k].pay++;
+        if(d.isBrak) sd[k].brak++;
+      });
+      const list=Object.entries(sd).sort((a,b)=>b[1].total-a[1].total);
+      let rows=''; list.forEach(([src,info])=>{
+        rows+=`<tr><td>${src}</td><td class="num">${fmt(info.total)}</td><td class="num">${fmt(info.inWork)}</td><td class="num">${fmt(info.inWorkN)}</td><td class="num">${fmt(info.kval)}</td><td class="num">${fmt(info.pay)}</td><td class="num negative">${fmt(info.brak)}</td></tr>`;
+      });
+      document.getElementById('src-content').innerHTML=`<div class="table-wrap"><table><thead><tr><th>Источник</th><th class="num">Всего</th><th class="num">Всего в работе</th><th class="num">В работе</th><th class="num">Квалы</th><th class="num">Оплата</th><th class="num">Брак</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    });
+  }, 200);
+
+  // TAB 4: Накопительно — сначала кумулятивные данные (большие к меньшим), потом периоды
+  let wHtml='';
+  // Cumulative totals from last week (biggest) — 6 плашек в 1 ряд
+  const lastCumul = d.leads.weekly[d.leads.weekly.length-1]?.cumul || {};
+  const lastRefusal = d.leads.weekly_refusal[d.leads.weekly_refusal.length-1]?.cumul_refusal || {};
+  function dirBreak(stageKey) {
+    const b2c = lastCumul[`${stageKey}_B2C`]||0;
+    const b2b = lastCumul[`${stageKey}_B2B`]||0;
+    const p   = lastCumul[`${stageKey}_Партнёры`]||0;
+    const n   = lastCumul[`${stageKey}_(без направления)`]||0;
+    return `<div class="directions-breakdown"><span class="dir-chip b2c">B2C: ${b2c}</span><span class="dir-chip b2b">B2B: ${b2b}</span><span class="dir-chip partners">Парт: ${p}</span><span class="dir-chip none">Без: ${n}</span></div>`;
+  }
+  const totalAll = lastCumul.B2C+lastCumul.B2B+lastCumul['Партнёры']+lastCumul['(без направления)'];
+  wHtml+=`<div class="section-title">Накопительно — Итого</div>`;
+  wHtml+=`<div class="summary-cards" style="grid-template-columns:repeat(6,1fr);">`;
+  wHtml+=`<div class="summary-card"><div class="label">Всего</div><div class="value">${fmt(totalAll)}</div><div class="directions-breakdown"><span class="dir-chip b2c">B2C: ${lastCumul.B2C}</span><span class="dir-chip b2b">B2B: ${lastCumul.B2B}</span><span class="dir-chip partners">Парт: ${lastCumul['Партнёры']}</span><span class="dir-chip none">Без: ${lastCumul['(без направления)']}</span></div></div>`;
+  wHtml+=`<div class="summary-card"><div class="label">Всего в работе</div><div class="value">${fmt(lastCumul.inWork)}</div>${dirBreak('inWork')}</div>`;
+  wHtml+=`<div class="summary-card"><div class="label">В работе</div><div class="value">${fmt(lastCumul.inWorkN||0)}</div>${dirBreak('inWorkN')}</div>`;
+  wHtml+=`<div class="summary-card"><div class="label">Квалы</div><div class="value highlight-yellow">${fmt(lastCumul.kval)}</div>${dirBreak('kval')}</div>`;
+  wHtml+=`<div class="summary-card"><div class="label">Оплата</div><div class="value">${fmt(lastCumul.pay)}</div>${dirBreak('pay')}</div>`;
+  wHtml+=`<div class="summary-card"><div class="label">Брак</div><div class="value negative">${fmt(lastCumul['Брак'])}</div>${refusalChipsHTML(lastRefusal)}</div>`;
+  wHtml+=`</div>`;
+
+  // Weekly breakdown (smallest to biggest)
+  wHtml+=`<div class="section-title" style="margin-top:32px;">По неделям</div>`;
+  // Reverse so oldest first, newest last
+  const weeklyRef = d.leads.weekly_refusal || [];
+  [...d.leads.weekly].reverse().forEach((w, idx) => {
+    const c = w.cumul;
+    const ref = weeklyRef[weeklyRef.length - 1 - idx]?.cumul_refusal || {};
+    function dirBrk(stageKey) {
+      const b2c = c[`${stageKey}_B2C`]||0;
+      const b2b = c[`${stageKey}_B2B`]||0;
+      const p   = c[`${stageKey}_Партнёры`]||0;
+      const n   = c[`${stageKey}_(без направления)`]||0;
+      return `<div class="directions-breakdown"><span class="dir-chip b2c">B2C: ${b2c}</span><span class="dir-chip b2b">B2B: ${b2b}</span><span class="dir-chip partners">Парт: ${p}</span><span class="dir-chip none">Без: ${n}</span></div>`;
+    }
+    const weekTotal = c.B2C+c.B2B+c['Партнёры']+c['(без направления)'];
+    wHtml+=`<div class="week-label">${w.label}</div>`;
+    wHtml+=`<div class="directions-breakdown"><span class="dir-chip b2c">B2C: ${c.B2C}</span><span class="dir-chip b2b">B2B: ${c.B2B}</span><span class="dir-chip partners">Парт: ${c.Партнёры}</span><span class="dir-chip none">Без: ${c['(без направления)']}</span></div>`;
+    wHtml+=`<div class="summary-cards" style="grid-template-columns:repeat(6,1fr);">`;
+    wHtml+=`<div class="summary-card"><div class="label">Всего</div><div class="value">${fmt(weekTotal)}</div><div class="directions-breakdown"><span class="dir-chip b2c">B2C: ${c.B2C}</span><span class="dir-chip b2b">B2B: ${c.B2B}</span><span class="dir-chip partners">Парт: ${c.Партнёры}</span><span class="dir-chip none">Без: ${c['(без направления)']}</span></div></div>`;
+    wHtml+=`<div class="summary-card"><div class="label">Всего в работе</div><div class="value">${fmt(c.inWork)}</div>${dirBrk('inWork')}</div>`;
+    wHtml+=`<div class="summary-card"><div class="label">В работе</div><div class="value">${fmt(c.inWorkN||0)}</div>${dirBrk('inWorkN')}</div>`;
+    wHtml+=`<div class="summary-card"><div class="label">Квалы</div><div class="value highlight-yellow">${fmt(c.kval)}</div>${dirBrk('kval')}</div>`;
+    wHtml+=`<div class="summary-card"><div class="label">Оплата</div><div class="value">${fmt(c.pay)}</div>${dirBrk('pay')}</div>`;
+    wHtml+=`<div class="summary-card"><div class="label">Брак</div><div class="value negative">${fmt(c['Брак'])}</div>${refusalChipsHTML(ref)}</div>`;
+    wHtml+=`</div>`;
+  });
+  createTab('📈 Накопительно', wHtml);
+
+  // TAB 5: Платежи
+  createTab('💰 Платежи', `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div class="section-title" style="margin:0;">Минerva Курилы 2027 — Продажи</div><button class="btn-find" id="payments-sync-btn" style="font-size:12px;">🔄 Обновить данные</button></div><div id="payments-content"></div>`);
+
+  // Payments data (default fallback)
+  paymentsData = [{"sale_number":1,"room_type":"С окном OM4","room_code":"OM4","room_number":"416","client":"ДЕНИСОВА МАРГАРИТА КОНСТАНТИНОВНА +7 963 723-73-32","status":"Новый","total_cost":38000,"total_paid":38000,"remaining":0,"deal_id":"САМО 653165","agency":"В2С","payments":[{"num":1,"amount":38000,"date":"8 декабря 2026","label":"8 декабря 2026"},{"num":2,"amount":0,"date":"","label":""},{"num":3,"amount":0,"date":"","label":""},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":2,"room_type":"С балконом BM5","room_code":"BM5","room_number":"517","client":"Смирнова Ангелина","status":"Новый","total_cost":37800,"total_paid":15159,"remaining":22641,"deal_id":"САМО 652174","agency":"Ваш туристический гид","payments":[{"num":1,"amount":15159,"date":"4 декабря 2026","label":"4 декабря 2026"},{"num":2,"amount":0,"date":"2 февраля 2026","label":"2 февраля 2026"},{"num":3,"amount":0,"date":"3 апреля 2026","label":"3 апреля 2026"},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":3,"room_type":"С балконом BM5","room_code":"BM5","room_number":"527","client":"Баутин Игорь","status":"Новый","total_cost":38220,"total_paid":16211,"remaining":22009,"deal_id":"САМО 651425","agency":"ИП Германова Юлия Александровна ИНН 482110848991","payments":[{"num":1,"amount":16211,"date":"2 декабря 2026","label":"2 декабря 2026"},{"num":2,"amount":0,"date":"2 февраля 2026","label":"2 февраля 2026"},{"num":3,"amount":0,"date":"3 апреля 2026","label":"3 апреля 2026"},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":4,"room_type":"Сьют SU","room_code":"Сьют","room_number":"615","client":"RD","status":"Новый","total_cost":62656,"total_paid":28480,"remaining":34176,"deal_id":"САМО 643190","agency":"РД","payments":[{"num":1,"amount":28480,"date":"23 ноября 2026","label":"23 ноября 2026"},{"num":2,"amount":0,"date":"2 февраля 2027","label":"2 февраля 2027"},{"num":3,"amount":0,"date":"","label":""},{"num":4,"amount":0,"date":"","label":""}]}];
+  renderPaymentsTab();
+
+  // Payments sync button
+  document.getElementById('payments-sync-btn')?.addEventListener('click', () => {
+    const btn = document.getElementById('payments-sync-btn');
+    btn.textContent = '⏳ Загрузка из Google Sheets...';
+    btn.disabled = true;
+    fetchPaymentsFromSheet().then(() => {
+      btn.textContent = '🔄 Обновить данные';
+      btn.disabled = false;
+    }).catch(err => {
+      console.error('Payments sync failed:', err);
+      const status = document.getElementById('payments-upload-status');
+      status.innerHTML = `<span class="err">❌ Ошибка: ${err.message}. Попробуйте загрузить CSV вручную.</span>`;
+      document.getElementById('payments-modal').classList.add('open');
+      btn.textContent = '🔄 Обновить данные';
+      btn.disabled = false;
+    });
+  });
+
+  // Payments modal apply button
+  document.getElementById('payments-apply-btn')?.addEventListener('click', () => {
+    const pending = window.pendingPaymentsData;
+    if (!pending || pending.length === 0) return;
+    paymentsData = pending;
+    renderPaymentsTab();
+    document.getElementById('payments-modal').classList.remove('open');
+  });
+
+  // Payments CSV input handler
+  document.getElementById('payments-csv-input')?.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const status = document.getElementById('payments-upload-status');
+    status.innerHTML = '⏳ Читаю файл...';
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      try {
+        const data = syncFromCSV(ev.target.result);
+        status.innerHTML = `<span class="ok">✅ Прочитано ${data.length} продаж</span>`;
+        window.pendingPaymentsData = data;
+        document.getElementById('payments-apply-btn').style.display = 'inline-block';
+      } catch (err) {
+        status.innerHTML = `<span class="err">❌ Ошибка: ${err.message}</span>`;
+        window.pendingPaymentsData = [];
+        document.getElementById('payments-apply-btn').style.display = 'none';
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+  });
+
+  function formatPaymentDate(dateStr) {
+    if (!dateStr) return '';
+    const parts = dateStr.split('.');
+    if (parts.length < 3) return dateStr;
+    return `${parseInt(parts[2])} ${MONTHS_RU[parseInt(parts[1])]} ${parts[0]}`;
+  }
+
+  function syncFromCSV(text) {
+    const rows = parseCSV(text);
+    if (rows.length < 2) return [];
+    const header = rows[0];
+    const colIdx = {};
+    header.forEach((h, i) => colIdx[h] = i);
+    const sales = [];
+    let saleNum = 0;
+    for (let ri = 1; ri < rows.length; ri++) {
+      const row = rows[ri];
+      if (row.length < 25) continue;
+      const status = (row[colIdx['Статус']] || '').trim();
+      if (status !== 'Новый' && status !== 'Повторный') continue;
+      const roomCode = row[colIdx['Код каюты']] || '';
+      const roomNum = parseInt(row[colIdx['Номер каюты']] || '0');
+      if (!roomNum) continue;
+      const roomType = row[colIdx['Тип каюты']] || '';
+      const client = row[colIdx['Клиент (ФИО)']] || '';
+      const totalCost = parseFloat((row[colIdx['Стоимость в $']] || '0').replace(/\s/g, '')) || 0;
+      const paid = parseFloat((row[colIdx['Оплачено в $']] || '0').replace(/\s/g, '')) || 0;
+      const remaining = parseFloat((row[colIdx['Осталось в $']] || '0').replace(/\s/g, '')) || 0;
+      const dealId = row[colIdx['ID заявки САМО']] || row[colIdx['ID заявки']] || '';
+      const agency = row[colIdx['Агентство']] || '';
+      saleNum++;
+      sales.push({
+        sale_number: saleNum,
+        room_type: roomType,
+        room_code: roomCode,
+        room_number: roomNum,
+        client: client,
+        status: status,
+        total_cost: totalCost,
+        total_paid: paid,
+        remaining: remaining,
+        deal_id: dealId,
+        agency: agency,
+        payments: [
+          { num: 1, amount: parseFloat((row[colIdx['Платеж №1']] || '0').replace(/\s/g, '')) || 0, date: row[colIdx['Дата №1']] || '', label: formatPaymentDate(row[colIdx['Дата №1']] || '') },
+          { num: 2, amount: parseFloat((row[colIdx['Платеж №2']] || '0').replace(/\s/g, '')) || 0, date: row[colIdx['Дата №2']] || '', label: formatPaymentDate(row[colIdx['Дата №2']] || '') },
+          { num: 3, amount: parseFloat((row[colIdx['Платеж №3']] || '0').replace(/\s/g, '')) || 0, date: row[colIdx['Дата №3']] || '', label: formatPaymentDate(row[colIdx['Дата №3']] || '') },
+          { num: 4, amount: parseFloat((row[colIdx['Платеж №4']] || '0').replace(/\s/g, '')) || 0, date: row[colIdx['Дата №4']] || '', label: formatPaymentDate(row[colIdx['Дата №4']] || '') }
+        ]
+      });
+    }
+    return sales;
+    }
+function renderPaymentsTab() {
+  const container = document.getElementById('payments-content');
+  if (!container) return;
+
+  if (!paymentsData || paymentsData.length === 0) {
+    container.innerHTML = `<div style="text-align:center;padding:40px;color:var(--muted);"><div style="font-size:18px;margin-bottom:12px;">Нет данных</div><div style="font-size:13px;">Нажмите "🔄 Обновить" для загрузки данных из Google Sheets</div></div>`;
+    return;
+  }
+
+  let totalCost = 0, totalPaid = 0, totalRemaining = 0;
+  paymentsData.forEach(s => {
+    totalCost += s.total_cost || 0;
+    totalPaid += s.total_paid || 0;
+    totalRemaining += s.remaining || 0;
+  });
+
+  let html = `<div class="section-title">Минerva Курилы 2027 — Продажи</div>`;
+  html += `<div class="summary-cards" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px;">`;
+  html += `<div class="summary-card"><div class="label">Всего продаж</div><div class="value">${paymentsData.length}</div></div>`;
+  html += `<div class="summary-card"><div class="label">Общая стоимость</div><div class="value">${totalCost.toLocaleString('ru-RU')} $</div></div>`;
+  html += `<div class="summary-card"><div class="label">Оплачено</div><div class="value highlight-green">${totalPaid.toLocaleString('ru-RU')} $</div></div>`;
+  html += `<div class="summary-card"><div class="label">Осталось</div><div class="value">${totalRemaining.toLocaleString('ru-RU')} $</div></div>`;
+  html += `</div>`;
+
+  html += `<div class="table-wrap"><table><thead>`;
+  html += `<tr><th style="min-width:80px">Продажа №</th><th>Каюта</th><th>Тип</th><th>Стоимость</th><th>Оплачено</th><th>Осталось</th><th>ID заявки</th><th style="min-width:280px">Платежи</th></tr>`;
+  html += `</thead><tbody>`;
+
+  paymentsData.forEach(s => {
+    const payCells = s.payments?.map(p => {
+      if (!p.amount || p.amount === 0) return `<td style="color:var(--muted);font-size:11px;">—</td>`;
+      const dateStr = p.label ? `<div style="color:var(--accent);font-weight:500;">${p.label}</div>` : '';
+      return `<td><div style="color:#4ade80;font-weight:600;">${p.amount.toLocaleString('ru-RU')} $</div>${dateStr}</td>`;
+    }).join('') || '<td colspan="4" style="color:var(--muted);font-size:11px;">нет данных</td>';
+
+    html += `<tr>
+      <td><strong>Продажа №${s.sale_number}</strong></td>
+      <td><strong>${s.room_number}</strong></td>
+      <td>${s.room_type}</td>
+      <td class="num">${s.total_cost.toLocaleString('ru-RU')} $</td>
+      <td class="num" style="color:${s.total_paid > 0 ? '#4ade80' : 'var(--muted)'}">${s.total_paid.toLocaleString('ru-RU')} $</td>
+      <td class="num">${s.remaining.toLocaleString('ru-RU')} $</td>
+      <td style="font-size:11px;color:var(--muted)">${s.deal_id}</td>
+      <td><table style="width:100%;font-size:12px;border:none;"><tr>${payCells}</tr></table></td>
+    </tr>`;
+  });
+
+  html += `</tbody></table></div>`;
+  container.innerHTML = html;
+}
+
+const first = document.querySelector('.tab');
+if(first){first.classList.add('active');document.querySelector('.tab-content').classList.add('active');}
+}
+buildDashboard();
+</script>
+</body>
+</html>
