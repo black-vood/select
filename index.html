@@ -122,6 +122,7 @@ td.num { text-align: center; font-variant-numeric: tabular-nums; }
   <header>
     <div><h1>📊 Select Travel</h1><div class="subtitle" id="header-date"></div></div>
     <div style="display:flex;gap:8px;">
+      <button class="data-btn" id="refresh-btn" style="display:none;" onclick="refreshAllData()">🔄 Обновить</button>
       <button class="data-btn" onclick="openUploadModal()">📁 CSV</button>
       <button class="data-btn" onclick="openModal()">✏️ Данные</button>
       <button class="logout-btn" onclick="doLogout()">Выйти</button>
@@ -184,11 +185,13 @@ function formatDateRu(ds) { const p=ds.split('.'); return `${parseInt(p[0])} ${M
 function doLogin() {
   if(document.getElementById('username').value===CREDENTIALS.user && document.getElementById('password').value===CREDENTIALS.pass){
     document.getElementById('login-screen').style.display='none'; document.getElementById('dashboard').style.display='block';
-    document.getElementById('header-date').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'}); buildDashboard();
+    document.getElementById('header-date').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
+    document.getElementById('refresh-btn').style.display='inline-block';
+    buildDashboard();
   } else { document.getElementById('login-error').textContent='Неверный логин или пароль'; }
 }
 document.getElementById('password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
-function doLogout(){document.getElementById('login-screen').style.display='flex';document.getElementById('dashboard').style.display='none';document.getElementById('username').value='';document.getElementById('password').value='';document.getElementById('login-error').textContent='';}
+function doLogout(){document.getElementById('login-screen').style.display='flex';document.getElementById('dashboard').style.display='none';document.getElementById('username').value='';document.getElementById('password').value='';document.getElementById('login-error').textContent='';document.getElementById('refresh-btn').style.display='none';}
 function openModal(){document.getElementById('data-modal').classList.add('open');document.getElementById('json-input').value=JSON.stringify(DATA,null,2);}
 function closeModal(){document.getElementById('data-modal').classList.remove('open');}
 function applyData(){try{Object.assign(DATA,JSON.parse(document.getElementById('json-input').value));migrateData();buildDashboard();closeModal();}catch(e){alert('Ошибка JSON: '+e.message);}}
@@ -346,7 +349,8 @@ function buildDataFromCSV(rows) {
   for (const deal of allDeals) {
     const dt = new Date(deal.dk);
     const isoWk = dt.getFullYear() + '-W' + String(Math.ceil(((dt - new Date(dt.getFullYear(),0,1)) / 604800000))).padStart(2,'0');
-    if (!wkDeals[isoWk]) { wkDeals[isoWk] = {}; for (const k of WK) wkDeals[isoWk][k] = 0; }
+    if (!wkDeals[isoWk]) { wkDeals[isoWk] = {}; for (const k of WK) wkDeals[isoWk][k] = 0; wkDeals[isoWk].weekStart = deal.dk; wkDeals[isoWk].weekEnd = deal.dk; }
+    else { if (deal.dk < wkDeals[isoWk].weekStart) wkDeals[isoWk].weekStart = deal.dk; if (deal.dk > wkDeals[isoWk].weekEnd) wkDeals[isoWk].weekEnd = deal.dk; }
     const dirK = deal.dir;
     const stage = deal.s;
     if (WD.includes(dirK)) wkDeals[isoWk][dirK] = (wkDeals[isoWk][dirK]||0) + 1;
@@ -371,9 +375,17 @@ function buildDataFromCSV(rows) {
       }
     }
     const parts = wk.split('-W');
-    const d = new Date(parseInt(parts[0]), 0, 1);
-    const ws = String(d.getDate()).padStart(2,'0') + '.01.' + d.getFullYear();
-    weeklyRefusal.push({ label: `Неделя ${parts[1]} (${ws}${parts[0]})`, cumul_refusal: {...refCumul} });
+    const weekStart = new Date(wkDeals[wk].weekStart + 'T00:00:00');
+    const weekEnd = new Date(wkDeals[wk].weekEnd + 'T00:00:00');
+    const sDay = weekStart.getDate(), sMonth = MONTHS_RU[weekStart.getMonth()+1], sYear = weekStart.getFullYear();
+    const eDay = weekEnd.getDate(), eMonth = MONTHS_RU[weekEnd.getMonth()+1], eYear = weekEnd.getFullYear();
+    let label;
+    if (sMonth === eMonth && sYear === eYear) {
+      label = `${sDay} ${sMonth} – ${eDay} ${eMonth} ${eYear}`;
+    } else {
+      label = `${sDay} ${sMonth} – ${eDay} ${eMonth} ${eYear}`;
+    }
+    weeklyRefusal.push({ label: `Неделя ${parts[1]} (${label})`, cumul_refusal: {...refCumul} });
   }
 
   const weekly = [];
@@ -384,9 +396,17 @@ function buildDataFromCSV(rows) {
     for (const k of WK) cumul[k] += wkDeals[wk][k] || 0;
     cumul['Брак'] += wkDeals[wk]['Брак'] || 0;
     const parts = wk.split('-W');
-    const d = new Date(parseInt(parts[0]), 0, 1);
-    const ws = String(d.getDate()).padStart(2,'0') + '.01.' + d.getFullYear();
-    weekly.push({ label: `Неделя ${parts[1]} (${ws}${parts[0]})`, cumul: {...cumul} });
+    const weekStart = new Date(wkDeals[wk].weekStart + 'T00:00:00');
+    const weekEnd = new Date(wkDeals[wk].weekEnd + 'T00:00:00');
+    const sDay = weekStart.getDate(), sMonth = MONTHS_RU[weekStart.getMonth()+1], sYear = weekStart.getFullYear();
+    const eDay = weekEnd.getDate(), eMonth = MONTHS_RU[weekEnd.getMonth()+1], eYear = weekEnd.getFullYear();
+    let wLabel;
+    if (sMonth === eMonth && sYear === eYear) {
+      wLabel = `${sDay} ${sMonth} – ${eDay} ${eMonth} ${eYear}`;
+    } else {
+      wLabel = `${sDay} ${sMonth} – ${eDay} ${eMonth} ${eYear}`;
+    }
+    weekly.push({ label: `Неделя ${parts[1]} (${wLabel})`, cumul: {...cumul} });
   }
 
   return {
@@ -882,77 +902,211 @@ async function fetchPaymentsFromSheet() {
   }
 }
 
+async function refreshAllData() {
+  const btn = document.getElementById('refresh-btn');
+  btn.textContent = '⏳ Загрузка…';
+  btn.disabled = true;
+
+  try {
+    const payResp = await fetch(SHEET_URL);
+    if (!payResp.ok) throw new Error(`HTTP ${payResp.status}: ${payResp.statusText}`);
+    const payText = await payResp.text();
+    const sales = parsePaymentsFromCSV(payText);
+    if (!sales.length) throw new Error('Нет данных в Google Sheets');
+
+    paymentsData = sales;
+
+    // Обновляем ТОЛЬКО payments-content
+    const pc = document.getElementById('payments-content');
+    if (pc) {
+      renderPaymentsTab();
+      console.log('[OK] Платежи обновлены:', sales.length, 'записей');
+    }
+
+    // Проверка: основной дашборд цел
+    const s1 = document.getElementById('s1-content');
+    if (s1 && s1.textContent.trim() === '') {
+      console.warn('[!] s1-content пуст! Дашборд повреждён.');
+    } else {
+      console.log('[OK] Основной дашборд цел');
+    }
+
+    btn.textContent = '✅ Обновлено';
+    setTimeout(() => { btn.textContent = '🔄 Обновить'; btn.disabled = false; }, 2000);
+  } catch (err) {
+    console.error('[refresh]', err);
+    btn.textContent = '❌ Ошибка';
+    setTimeout(() => { btn.textContent = '🔄 Обновить'; btn.disabled = false; }, 3000);
+    alert('Ошибка обновления:\n' + err.message);
+  }
+}
+
 function parsePaymentsFromCSV(text) {
-  const rows = [];
-  let cur = '';
-  let inQ = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (c === '"') {
-      if (inQ && i+1 < text.length && text[i+1] === '"') { cur += '"'; i++; }
-      else inQ = !inQ;
-    } else if ((c === ';' || c === '\n' || c === '\r') && !inQ) {
-      rows.push(cur.split('","').map(s => s.replace(/^"/, '').replace(/"$/, '')));
-      cur = '';
-    } else cur += c;
+  // Google Sheets CSV parser — comma-separated with quoted fields
+  // Each sale may span 2 lines:
+  //   Line A: room number + room code (no cost)
+  //   Line B: room code (same) + cost data (no room number)
+  // Both have status "Новый" or "Повторный"
+  // We merge them: room number from Line A, cost from Line B.
+
+  const allLines = text.split('\n');
+  const parsedRows = [];
+  let pending = '';
+
+  for (let i = 0; i < allLines.length; i++) {
+    const line = allLines[i].trim();
+    if (!line) continue;
+
+    const hasFieldSep = line.indexOf('","') !== -1;
+
+    if (!hasFieldSep) {
+      pending = pending ? pending + '\n' + line : line;
+      continue;
+    }
+
+    // Line has field separator
+    let content = line;
+    if (content[0] === '"') content = content.substring(1);
+
+    const firstCommaSep = content.indexOf('","');
+    if (firstCommaSep === -1) {
+      pending = pending ? pending + '\n' + line : line;
+      continue;
+    }
+
+    let firstField = content.substring(0, firstCommaSep);
+    firstField = firstField.replace(/^"/, '').replace(/\n/g, ' ').trim();
+
+    const hasRoomCode = /^[Ѐ-ӿa-zA-Z0-9_]+$/.test(firstField) && firstField.length > 0 && firstField.length <= 15;
+    const hasRoomCodePattern = /\b[A-Z]{2,5}\b/.test(firstField);
+    const isEmptyFirstField = firstField === '';
+
+    // Only skip pure header lines (no room code, no status keyword, non-empty first field)
+    const isHeaderLine = !hasRoomCode && !hasRoomCodePattern && firstField !== '';
+
+    if (isHeaderLine && !pending) {
+      // Skip the first header row
+      pending = '';
+      continue;
+    }
+
+    if (isHeaderLine) {
+      // Header continuation — accumulate
+      pending = pending ? pending + '\n' + line : line;
+      continue;
+    }
+
+    // Data row — join with pending header if any
+    if (pending) {
+      parsedRows.push(pending + '\n' + line);
+    } else {
+      parsedRows.push(line);
+    }
+    pending = '';
   }
-  if (cur) rows.push(cur.split('","').map(s => s.replace(/^"/, '').replace(/"$/, '')));
 
-  const ci = {};
-  rows[0].forEach((h, i) => ci[h] = i);
-
-  // Room number lookup
-  const rl = {};
-  for (let ri = 1; ri < rows.length; ri++) {
-    const r = rows[ri];
-    const t = (r[0]||'').trim(), c = (r[1]||'').trim(), n = (r[2]||'').trim();
-    const s = (r[4]||'').trim();
-    if (t && c && n && s === 'Новый') { rl[ri] = n; rl[ri+1] = n; }
+  // Parse function
+  function parseRow(line) {
+    let working = line;
+    if (working[0] === '"') working = working.substring(1);
+    const parts = working.split('","');
+    return parts.map(function(p) {
+      return p.replace(/^"/, '').replace(/"$/, '').replace(/\n/g, ' ').replace(/\r/g, '').trim();
+    });
   }
 
-  function cm(s) { if (!s) return 0; return parseInt(s.replace(/\xa0/g,'').replace(/\$/g,'').replace(/\s/g,'').replace(/,/g,'')) || 0; }
-  function cd(s) { if (!s) return ''; return s.trim(); }
+  const allParsed = parsedRows.map(parseRow);
 
+  // Find column indices from the first parsed row (header)
+  const header = allParsed[0] || [];
+  let statusIdx = -1, costIdx = -1;
+  for (let i = 0; i < header.length; i++) {
+    if (header[i] && header[i].indexOf('Статус') !== -1) statusIdx = i;
+    if (header[i] && header[i].indexOf('Стоимость') !== -1) costIdx = i;
+  }
+  if (statusIdx === -1) statusIdx = 4;
+  if (costIdx === -1) costIdx = 13;
+
+  function cm(s) {
+    if (!s) return 0;
+    return parseInt(s.replace(/\xa0/g,'').replace(/\$/g,'').replace(/\s/g,'').replace(/,/g,'')) || 0;
+  }
+
+  function findCost(r) {
+    let v = cm(r[costIdx] || '');
+    if (v === 0 && (costIdx + 1) < r.length) v = cm(r[costIdx + 1] || '');
+    return v;
+  }
+
+  // Extract sales — track last room number for continuation rows
   const sales = [];
   let sn = 0;
-  for (let ri = 1; ri < rows.length; ri++) {
-    const r = rows[ri];
-    if (r.length < 25) continue;
-    const st = (r[4]||'').trim();
-    if (st !== 'Новый' && st !== 'Повторный') continue;
-    const cs = (r[13]||'').trim();
-    if (!cs || !cm(cs)) continue;
+  let lastRoomNumber = '';
 
-    let rt = (r[0]||'').trim();
-    const rc = (r[1]||'').trim();
-    let rn = (r[2]||'').trim();
-    if (!rn && rl[ri]) rn = rl[ri];
-    if (!rt && ri > 0) { const p = rows[ri-1]; rt = (p[0]||'').trim(); }
+  for (let ri = 1; ri < allParsed.length; ri++) {
+    const r = allParsed[ri];
+    // Room number FIRST — update buffer so continuation rows can inherit
+    let rn = (r[2] || '').trim();
+    if (rn) lastRoomNumber = rn;
+
+    if (r.length < 15) continue;
+
+    const st = (r[statusIdx] || '').trim();
+    if (st !== 'Новый' && st !== 'Повторный') continue;
+
+    const csNum = findCost(r);
+    if (!csNum) continue;
+
+    // Room type extraction
+    let rt;
+    const rcRaw = (r[1] || '').trim();
+    const rtRaw = (r[0] || '').trim();
+
+    if (/Сьют|СУ/i.test(rcRaw)) {
+      var parts = rtRaw.split(' ').filter(function(p){return /^[A-Z]{1,5}$/.test(p);});
+      rt = (parts.length > 0 ? parts[0] : 'Сьют').trim();
+    } else if (/ПРЕМИУМ|Премиум/i.test(rcRaw)) {
+      var parts = rtRaw.split(' ').filter(function(p){return /^[A-Z]{1,5}$/.test(p);});
+      rt = (parts.length > 0 ? parts[0] : 'Премиум').trim();
+    } else {
+      rt = rcRaw.replace(/_/g, ' ').trim();
+    }
+
+    // Apply room number from buffer if current row has none
+    if (!rn) rn = lastRoomNumber;
+    if (!rn) rn = '—';
+
+    // Dynamic cost index
+    const actualCostIdx = (costIdx >= 0 && cm(r[costIdx] || '') === 0) ? costIdx + 1 : costIdx;
+    const paidIdx = actualCostIdx + 1;
+    const remainIdx = actualCostIdx + 2;
+    const dealIdx = actualCostIdx + 3;
+    const p1Idx = actualCostIdx + 4;
+    const d1Idx = actualCostIdx + 5;
 
     sn++;
     sales.push({
       sale_number: sn,
-      room_type: rt.replace(/\n/g,' ').replace(/\xa0/g,' ').replace(/<br>/g,' ').trim(),
-      room_code: rc.replace(/_/g,' ').trim(),
+      room_type: rt,
+      room_code: (r[1] || '').trim().replace(/_/g, ' '),
       room_number: rn,
-      client: (r[3]||'').trim(),
+      client: (r[3] || '').trim(),
       status: st,
-      total_cost: cm(cs),
-      total_paid: cm(r[14]),
-      remaining: cm(r[15]),
-      deal_id: (r[16]||'').trim(),
-      agency: (r[11]||'').trim(),
+      total_cost: csNum,
+      total_paid: cm((r[paidIdx] || '').trim()),
+      remaining: cm((r[remainIdx] || '').trim()),
+      deal_id: (r[dealIdx] || '').trim(),
+      agency: (r[11] || '').trim(),
       payments: [
-        {num:1,amount:cm(r[17]),date:cd(r[18]),label:cd(r[18])},
-        {num:2,amount:cm(r[19]),date:cd(r[20]),label:cd(r[20])},
-        {num:3,amount:cm(r[21]),date:cd(r[22]),label:cd(r[22])},
-        {num:4,amount:cm(r[23]),date:cd(r[24]),label:cd(r[24])}
+        {num:1,amount:cm((r[p1Idx]||'').trim()),date:(r[d1Idx]||'').trim(),label:(r[d1Idx]||'').trim()},
+        {num:2,amount:cm((r[p1Idx+2]||'').trim()),date:(r[d1Idx+1]||'').trim(),label:(r[d1Idx+1]||'').trim()},
+        {num:3,amount:cm((r[p1Idx+4]||'').trim()),date:(r[d1Idx+2]||'').trim(),label:(r[d1Idx+2]||'').trim()},
+        {num:4,amount:cm((r[p1Idx+6]||'').trim()),date:(r[d1Idx+3]||'').trim(),label:(r[d1Idx+3]||'').trim()}
       ]
     });
   }
   return sales;
 }
-
 function buildDashboard() {
   const d = DATA;
   document.getElementById('tabs-bar').innerHTML = '';
@@ -1128,10 +1282,10 @@ function buildDashboard() {
   createTab('📈 Накопительно', wHtml);
 
   // TAB 5: Платежи
-  createTab('💰 Платежи', `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div class="section-title" style="margin:0;">Минerva Курилы 2027 — Продажи</div><button class="btn-find" id="payments-sync-btn" style="font-size:12px;">🔄 Обновить данные</button></div><div id="payments-content"></div>`);
+  createTab('💰 Платежи', `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><div class="section-title" style="margin:0;">Минerva Курилы 2027 — Продажи</div></div><div id="payments-content"></div>`);
 
   // Payments data (default fallback)
-  paymentsData = [{"sale_number":1,"room_type":"С окном OM4","room_code":"OM4","room_number":"416","client":"ДЕНИСОВА МАРГАРИТА КОНСТАНТИНОВНА +7 963 723-73-32","status":"Новый","total_cost":38000,"total_paid":38000,"remaining":0,"deal_id":"САМО 653165","agency":"В2С","payments":[{"num":1,"amount":38000,"date":"8 декабря 2026","label":"8 декабря 2026"},{"num":2,"amount":0,"date":"","label":""},{"num":3,"amount":0,"date":"","label":""},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":2,"room_type":"С балконом BM5","room_code":"BM5","room_number":"517","client":"Смирнова Ангелина","status":"Новый","total_cost":37800,"total_paid":15159,"remaining":22641,"deal_id":"САМО 652174","agency":"Ваш туристический гид","payments":[{"num":1,"amount":15159,"date":"4 декабря 2026","label":"4 декабря 2026"},{"num":2,"amount":0,"date":"2 февраля 2026","label":"2 февраля 2026"},{"num":3,"amount":0,"date":"3 апреля 2026","label":"3 апреля 2026"},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":3,"room_type":"С балконом BM5","room_code":"BM5","room_number":"527","client":"Баутин Игорь","status":"Новый","total_cost":38220,"total_paid":16211,"remaining":22009,"deal_id":"САМО 651425","agency":"ИП Германова Юлия Александровна ИНН 482110848991","payments":[{"num":1,"amount":16211,"date":"2 декабря 2026","label":"2 декабря 2026"},{"num":2,"amount":0,"date":"2 февраля 2026","label":"2 февраля 2026"},{"num":3,"amount":0,"date":"3 апреля 2026","label":"3 апреля 2026"},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":4,"room_type":"Сьют SU","room_code":"Сьют","room_number":"615","client":"RD","status":"Новый","total_cost":62656,"total_paid":28480,"remaining":34176,"deal_id":"САМО 643190","agency":"РД","payments":[{"num":1,"amount":28480,"date":"23 ноября 2026","label":"23 ноября 2026"},{"num":2,"amount":0,"date":"2 февраля 2027","label":"2 февраля 2027"},{"num":3,"amount":0,"date":"","label":""},{"num":4,"amount":0,"date":"","label":""}]}];
+  paymentsData = [{"sale_number":1,"room_type":"С окном OM4","room_code":"OM4","room_number":"416","client":"ДЕНИСОВА МАРГАРИТА КОНСТАНТИНОВНА +7 963 723-73-32","status":"Новый","total_cost":38000,"total_paid":38000,"remaining":0,"deal_id":"САМО 653165","agency":"В2С","payments":[{"num":1,"amount":38000,"date":"8 декабря 2026","label":"8 декабря 2026"},{"num":2,"amount":0,"date":"","label":""},{"num":3,"amount":0,"date":"","label":""},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":2,"room_type":"С балконом BM5","room_code":"BM5","room_number":"505","client":"KONI","status":"Новый","total_cost":11000,"total_paid":5000,"remaining":6000,"deal_id":"САМО 653166","agency":"","payments":[{"num":1,"amount":5000,"date":"13 декабря 2026","label":"13 декабря 2026"},{"num":2,"amount":0,"date":"","label":""},{"num":3,"amount":0,"date":"","label":""},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":3,"room_type":"С балконом BM5","room_code":"BM5","room_number":"517","client":"Смирнова Ангелина","status":"Новый","total_cost":37800,"total_paid":15159,"remaining":22641,"deal_id":"САМО 652174","agency":"Ваш туристический гид","payments":[{"num":1,"amount":15159,"date":"4 декабря 2026","label":"4 декабря 2026"},{"num":2,"amount":0,"date":"2 февраля 2026","label":"2 февраля 2026"},{"num":3,"amount":0,"date":"3 апреля 2026","label":"3 апреля 2026"},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":4,"room_type":"С балконом BM5","room_code":"BM5","room_number":"527","client":"Баутин Игорь","status":"Новый","total_cost":38220,"total_paid":16211,"remaining":22009,"deal_id":"САМО 651425","agency":"ИП Германова Юлия Александровна ИНН 482110848991","payments":[{"num":1,"amount":16211,"date":"2 декабря 2026","label":"2 декабря 2026"},{"num":2,"amount":0,"date":"2 февраля 2026","label":"2 февраля 2026"},{"num":3,"amount":0,"date":"3 апреля 2026","label":"3 апреля 2026"},{"num":4,"amount":0,"date":"","label":""}]},{"sale_number":5,"room_type":"Сьют SU","room_code":"Сьют","room_number":"615","client":"RD","status":"Новый","total_cost":62656,"total_paid":28480,"remaining":34176,"deal_id":"САМО 643190","agency":"РД","payments":[{"num":1,"amount":28480,"date":"23 ноября 2026","label":"23 ноября 2026"},{"num":2,"amount":0,"date":"2 февраля 2027","label":"2 февраля 2027"},{"num":3,"amount":0,"date":"","label":""},{"num":4,"amount":0,"date":"","label":""}]}];
   renderPaymentsTab();
 
   // Payments sync button
@@ -1139,14 +1293,18 @@ function buildDashboard() {
     const btn = document.getElementById('payments-sync-btn');
     btn.textContent = '⏳ Загрузка из Google Sheets...';
     btn.disabled = true;
-    fetchPaymentsFromSheet().then(() => {
+    fetchPaymentsFromSheet().then(sales => {
+      console.log('Payments loaded:', sales.length, 'sales');
+      console.log('Rooms:', sales.map(s => s.room_number));
       btn.textContent = '🔄 Обновить данные';
       btn.disabled = false;
     }).catch(err => {
       console.error('Payments sync failed:', err);
-      const status = document.getElementById('payments-upload-status');
-      status.innerHTML = `<span class="err">❌ Ошибка: ${err.message}. Попробуйте загрузить CSV вручную.</span>`;
-      document.getElementById('payments-modal').classList.add('open');
+      alert('❌ Ошибка обновления: ' + err.message + '\nПроверьте консоль (F12) или загрузите CSV вручную через кнопку "Платежи".');
+      const paymentsContent = document.getElementById('payments-content');
+      if (paymentsContent) {
+        paymentsContent.innerHTML = '<div style="text-align:center;padding:20px;color:#ef4444;">❌ Ошибка: ' + err.message + '<br>Кликайте "Платежи" → "📁 Загрузить CSV" для ручной загрузки</div>';
+      }
       btn.textContent = '🔄 Обновить данные';
       btn.disabled = false;
     });
@@ -1191,51 +1349,8 @@ function buildDashboard() {
   }
 
   function syncFromCSV(text) {
-    const rows = parseCSV(text);
-    if (rows.length < 2) return [];
-    const header = rows[0];
-    const colIdx = {};
-    header.forEach((h, i) => colIdx[h] = i);
-    const sales = [];
-    let saleNum = 0;
-    for (let ri = 1; ri < rows.length; ri++) {
-      const row = rows[ri];
-      if (row.length < 25) continue;
-      const status = (row[colIdx['Статус']] || '').trim();
-      if (status !== 'Новый' && status !== 'Повторный') continue;
-      const roomCode = row[colIdx['Код каюты']] || '';
-      const roomNum = parseInt(row[colIdx['Номер каюты']] || '0');
-      if (!roomNum) continue;
-      const roomType = row[colIdx['Тип каюты']] || '';
-      const client = row[colIdx['Клиент (ФИО)']] || '';
-      const totalCost = parseFloat((row[colIdx['Стоимость в $']] || '0').replace(/\s/g, '')) || 0;
-      const paid = parseFloat((row[colIdx['Оплачено в $']] || '0').replace(/\s/g, '')) || 0;
-      const remaining = parseFloat((row[colIdx['Осталось в $']] || '0').replace(/\s/g, '')) || 0;
-      const dealId = row[colIdx['ID заявки САМО']] || row[colIdx['ID заявки']] || '';
-      const agency = row[colIdx['Агентство']] || '';
-      saleNum++;
-      sales.push({
-        sale_number: saleNum,
-        room_type: roomType,
-        room_code: roomCode,
-        room_number: roomNum,
-        client: client,
-        status: status,
-        total_cost: totalCost,
-        total_paid: paid,
-        remaining: remaining,
-        deal_id: dealId,
-        agency: agency,
-        payments: [
-          { num: 1, amount: parseFloat((row[colIdx['Платеж №1']] || '0').replace(/\s/g, '')) || 0, date: row[colIdx['Дата №1']] || '', label: formatPaymentDate(row[colIdx['Дата №1']] || '') },
-          { num: 2, amount: parseFloat((row[colIdx['Платеж №2']] || '0').replace(/\s/g, '')) || 0, date: row[colIdx['Дата №2']] || '', label: formatPaymentDate(row[colIdx['Дата №2']] || '') },
-          { num: 3, amount: parseFloat((row[colIdx['Платеж №3']] || '0').replace(/\s/g, '')) || 0, date: row[colIdx['Дата №3']] || '', label: formatPaymentDate(row[colIdx['Дата №3']] || '') },
-          { num: 4, amount: parseFloat((row[colIdx['Платеж №4']] || '0').replace(/\s/g, '')) || 0, date: row[colIdx['Дата №4']] || '', label: formatPaymentDate(row[colIdx['Дата №4']] || '') }
-        ]
-      });
-    }
-    return sales;
-    }
+    return parsePaymentsFromCSV(text);
+  }
 function renderPaymentsTab() {
   const container = document.getElementById('payments-content');
   if (!container) return;
