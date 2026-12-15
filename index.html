@@ -1403,10 +1403,13 @@ function buildDashboard() {
   function syncFromCSV(text) {
     return parsePaymentsFromCSV(text);
   }
-
+}
 
 const first = document.querySelector('.tab');
-if(first){first.classList.add('active');document.querySelector('.tab-content').classList.add('active');}
+if(first){
+  first.classList.add('active');
+  const firstPane = document.getElementById('pane-0');
+  if(firstPane) firstPane.classList.add('active');
 }
 buildDashboard();
 </script>
