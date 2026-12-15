@@ -3,9 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
 <title>Отчёт — Select Travel</title>
 <style>
 :root {
@@ -191,6 +188,10 @@ function doLogin() {
     document.getElementById('header-date').textContent=new Date().toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
     document.getElementById('refresh-btn').style.display='inline-block';
     buildDashboard();
+  } else { document.getElementById('login-error').textContent='Неверный логин или пароль'; }
+}
+document.getElementById('password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+function doLogout(){document.getElementById('login-screen').style.display='flex';document.getElementById('dashboard').style.display='none';document.getElementById('username').value='';document.getElementById('password').value='';document.getElementById('login-error').textContent='';document.getElementById('refresh-btn').style.display='none';}
 
 function renderPaymentsTab() {
   const container = document.getElementById('payments-content');
@@ -243,10 +244,6 @@ function renderPaymentsTab() {
   container.innerHTML = html;
 }
 
-  } else { document.getElementById('login-error').textContent='Неверный логин или пароль'; }
-}
-document.getElementById('password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
-function doLogout(){document.getElementById('login-screen').style.display='flex';document.getElementById('dashboard').style.display='none';document.getElementById('username').value='';document.getElementById('password').value='';document.getElementById('login-error').textContent='';document.getElementById('refresh-btn').style.display='none';}
 function openModal(){document.getElementById('data-modal').classList.add('open');document.getElementById('json-input').value=JSON.stringify(DATA,null,2);}
 function closeModal(){document.getElementById('data-modal').classList.remove('open');}
 function applyData(){try{Object.assign(DATA,JSON.parse(document.getElementById('json-input').value));migrateData();buildDashboard();closeModal();}catch(e){alert('Ошибка JSON: '+e.message);}}
